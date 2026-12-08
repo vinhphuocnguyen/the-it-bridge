@@ -1,0 +1,704 @@
+{
+ "vocabularies": [
+  {
+   "code": "IT-0011",
+   "word": "認識合わせ",
+   "reading": "にんしきあわせ",
+   "romaji": "ninshiki awase",
+   "pos": "名詞",
+   "meaning": "Thống nhất cách hiểu",
+   "usage": "認識合わせを行う",
+   "nuance": "Nhấn mạnh việc đồng bộ cách hiểu, không nhất thiết là đồng ý với mọi ý kiến.",
+   "note": "",
+   "jlpt_level": "",
+   "category_id": "req",
+   "is_published": false
+  },
+  {
+   "code": "IT-0012",
+   "word": "手戻り",
+   "reading": "てもどり",
+   "romaji": "temodori",
+   "pos": "名詞",
+   "meaning": "Công việc phải làm lại",
+   "usage": "手戻りを減らす",
+   "nuance": "Thường chỉ công việc phải quay lại bước trước do lỗi hoặc thay đổi.",
+   "note": "",
+   "jlpt_level": "",
+   "category_id": "dev",
+   "is_published": false
+  },
+  {
+   "code": "IT-0013",
+   "word": "横展開",
+   "reading": "よこてんかい",
+   "romaji": "yoko tenkai",
+   "pos": "名詞",
+   "meaning": "Áp dụng nhân rộng",
+   "usage": "横展開を進める",
+   "nuance": "Nhấn mạnh áp dụng kinh nghiệm hoặc biện pháp sang phạm vi tương tự.",
+   "note": "",
+   "jlpt_level": "",
+   "category_id": "ops",
+   "is_published": false
+  },
+  {
+   "code": "IT-0014",
+   "word": "暫定対応",
+   "reading": "ざんていたいおう",
+   "romaji": "zantei taiou",
+   "pos": "名詞",
+   "meaning": "Xử lý tạm thời",
+   "usage": "暫定対応を行う",
+   "nuance": "Ưu tiên giảm ảnh hưởng trước khi có giải pháp lâu dài.",
+   "note": "",
+   "jlpt_level": "",
+   "category_id": "ops",
+   "is_published": false
+  },
+  {
+   "code": "IT-0015",
+   "word": "恒久対応",
+   "reading": "こうきゅうたいおう",
+   "romaji": "koukyuu taiou",
+   "pos": "名詞",
+   "meaning": "Xử lý lâu dài",
+   "usage": "恒久対応を実施する",
+   "nuance": "Hướng tới giải pháp bền vững thay vì chỉ khắc phục trước mắt.",
+   "note": "",
+   "jlpt_level": "",
+   "category_id": "ops",
+   "is_published": false
+  },
+  {
+   "code": "IT-0016",
+   "word": "影響範囲",
+   "reading": "えいきょうはんい",
+   "romaji": "eikyou hani",
+   "pos": "名詞",
+   "meaning": "Phạm vi ảnh hưởng",
+   "usage": "影響範囲を確認する",
+   "nuance": "Chỉ phạm vi hệ thống, chức năng hoặc nghiệp vụ bị tác động.",
+   "note": "",
+   "jlpt_level": "",
+   "category_id": "dev",
+   "is_published": false
+  },
+  {
+   "code": "IT-0017",
+   "word": "再現性",
+   "reading": "さいげんせい",
+   "romaji": "saigensei",
+   "pos": "名詞",
+   "meaning": "Khả năng tái hiện",
+   "usage": "再現性を確認する",
+   "nuance": "Chỉ mức độ có thể lặp lại hiện tượng trong điều kiện xác định.",
+   "note": "",
+   "jlpt_level": "",
+   "category_id": "test",
+   "is_published": false
+  },
+  {
+   "code": "IT-0018",
+   "word": "見積もり",
+   "reading": "みつもり",
+   "romaji": "mitsumori",
+   "pos": "名詞",
+   "meaning": "Ước tính",
+   "usage": "見積もりを出す",
+   "nuance": "Có thể chỉ ước tính công sức, thời gian hoặc chi phí.",
+   "note": "",
+   "jlpt_level": "",
+   "category_id": "pm",
+   "is_published": false
+  },
+  {
+   "code": "IT-0019",
+   "word": "冗長化",
+   "reading": "じょうちょうか",
+   "romaji": "jouchouka",
+   "pos": "名詞",
+   "meaning": "Thiết lập dự phòng",
+   "usage": "冗長化を行う",
+   "nuance": "Bổ sung thành phần dự phòng để tăng khả năng duy trì dịch vụ.",
+   "note": "",
+   "jlpt_level": "",
+   "category_id": "infra",
+   "is_published": false
+  },
+  {
+   "code": "IT-0020",
+   "word": "合意形成",
+   "reading": "ごういけいせい",
+   "romaji": "goui keisei",
+   "pos": "名詞",
+   "meaning": "Hình thành sự đồng thuận",
+   "usage": "合意形成を進める",
+   "nuance": "Nhấn mạnh quá trình đạt được sự đồng thuận giữa các bên.",
+   "note": "",
+   "jlpt_level": "",
+   "category_id": "req",
+   "is_published": false
+  }
+ ],
+ "examples": [
+  {
+   "vocabulary_code": "IT-0011",
+   "sentence_jp": "お客様と仕様の認識合わせを行います。",
+   "sentence_vi": "Tiến hành thống nhất cách hiểu về đặc tả với khách hàng.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0012",
+   "sentence_jp": "仕様変更による手戻りを減らします。",
+   "sentence_vi": "Giảm việc phải làm lại do thay đổi đặc tả.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0013",
+   "sentence_jp": "改善策を他のチームにも横展開します。",
+   "sentence_vi": "Nhân rộng biện pháp cải tiến sang các nhóm khác.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0014",
+   "sentence_jp": "障害に対して暫定対応を行います。",
+   "sentence_vi": "Thực hiện xử lý tạm thời đối với sự cố.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0015",
+   "sentence_jp": "原因を調査し、恒久対応を実施します。",
+   "sentence_vi": "Điều tra nguyên nhân và thực hiện xử lý lâu dài.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0016",
+   "sentence_jp": "修正前に影響範囲を確認します。",
+   "sentence_vi": "Xác nhận phạm vi ảnh hưởng trước khi sửa.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0017",
+   "sentence_jp": "不具合の再現性を確認してください。",
+   "sentence_vi": "Hãy kiểm tra khả năng tái hiện lỗi.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0018",
+   "sentence_jp": "追加開発の工数を見積もります。",
+   "sentence_vi": "Ước tính công sức phát triển bổ sung.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0019",
+   "sentence_jp": "サーバーを冗長化して可用性を高めます。",
+   "sentence_vi": "Thiết lập máy chủ dự phòng để tăng tính sẵn sàng.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0020",
+   "sentence_jp": "関係者間の合意形成を進めます。",
+   "sentence_vi": "Thúc đẩy sự đồng thuận giữa các bên.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0011",
+   "sentence_jp": "開発前に認識合わせを済ませます。",
+   "sentence_vi": "Hoàn tất thống nhất cách hiểu trước khi phát triển.",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0011",
+   "sentence_jp": "認識合わせが不十分だと手戻りが増えます。",
+   "sentence_vi": "Nếu chưa thống nhất cách hiểu đầy đủ, việc làm lại sẽ tăng.",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0012",
+   "sentence_jp": "レビューで手戻りを防ぎます。",
+   "sentence_vi": "Ngăn việc làm lại bằng review.",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0012",
+   "sentence_jp": "要件が曖昧だと手戻りが発生します。",
+   "sentence_vi": "Yêu cầu mơ hồ sẽ phát sinh việc làm lại.",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0013",
+   "sentence_jp": "成功事例を別の案件に横展開します。",
+   "sentence_vi": "Nhân rộng trường hợp thành công sang dự án khác.",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0013",
+   "sentence_jp": "障害対策を全拠点に横展開しました。",
+   "sentence_vi": "Đã nhân rộng biện pháp xử lý sự cố tới mọi cơ sở.",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0014",
+   "sentence_jp": "暫定対応でサービスを復旧しました。",
+   "sentence_vi": "Đã khôi phục dịch vụ bằng xử lý tạm thời.",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0014",
+   "sentence_jp": "暫定対応の期限を決めます。",
+   "sentence_vi": "Xác định thời hạn của biện pháp tạm thời.",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0015",
+   "sentence_jp": "恒久対応の方針を決めます。",
+   "sentence_vi": "Xác định phương hướng xử lý lâu dài.",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0015",
+   "sentence_jp": "次のリリースで恒久対応を行います。",
+   "sentence_vi": "Thực hiện xử lý lâu dài ở bản phát hành tiếp theo.",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0016",
+   "sentence_jp": "仕様変更の影響範囲を調査します。",
+   "sentence_vi": "Điều tra phạm vi ảnh hưởng của thay đổi đặc tả.",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0016",
+   "sentence_jp": "影響範囲が想定より広いです。",
+   "sentence_vi": "Phạm vi ảnh hưởng rộng hơn dự kiến.",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0017",
+   "sentence_jp": "同じ環境で再現性を検証します。",
+   "sentence_vi": "Kiểm chứng khả năng tái hiện trong cùng môi trường.",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0017",
+   "sentence_jp": "再現性が低いため調査に時間がかかります。",
+   "sentence_vi": "Do khả năng tái hiện thấp nên điều tra mất thời gian.",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0018",
+   "sentence_jp": "見積もりの根拠を説明します。",
+   "sentence_vi": "Giải thích căn cứ ước tính.",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0018",
+   "sentence_jp": "要件変更に伴い見積もりを見直します。",
+   "sentence_vi": "Xem xét lại ước tính do thay đổi yêu cầu.",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0019",
+   "sentence_jp": "ネットワークの冗長化を検討します。",
+   "sentence_vi": "Xem xét thiết lập dự phòng mạng.",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0019",
+   "sentence_jp": "冗長化により単一障害点を減らします。",
+   "sentence_vi": "Giảm điểm lỗi đơn bằng thiết lập dự phòng.",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0020",
+   "sentence_jp": "会議で合意形成を図ります。",
+   "sentence_vi": "Hướng tới đồng thuận trong cuộc họp.",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0020",
+   "sentence_jp": "合意形成には十分な説明が必要です。",
+   "sentence_vi": "Cần giải thích đầy đủ để hình thành đồng thuận.",
+   "sort_order": 3
+  }
+ ],
+ "patterns": [
+  {
+   "vocabulary_code": "IT-0011",
+   "pattern_jp": "認識合わせを行う",
+   "meaning_vi": "Tiến hành thống nhất cách hiểu",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0012",
+   "pattern_jp": "手戻りを減らす",
+   "meaning_vi": "Giảm việc làm lại",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0013",
+   "pattern_jp": "横展開を進める",
+   "meaning_vi": "Thúc đẩy nhân rộng",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0014",
+   "pattern_jp": "暫定対応を行う",
+   "meaning_vi": "Thực hiện xử lý tạm thời",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0015",
+   "pattern_jp": "恒久対応を実施する",
+   "meaning_vi": "Thực hiện xử lý lâu dài",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0016",
+   "pattern_jp": "影響範囲を確認する",
+   "meaning_vi": "Xác nhận phạm vi ảnh hưởng",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0017",
+   "pattern_jp": "再現性を確認する",
+   "meaning_vi": "Kiểm tra khả năng tái hiện",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0018",
+   "pattern_jp": "見積もりを出す",
+   "meaning_vi": "Đưa ra ước tính",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0019",
+   "pattern_jp": "冗長化を行う",
+   "meaning_vi": "Thiết lập dự phòng",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0020",
+   "pattern_jp": "合意形成を進める",
+   "meaning_vi": "Thúc đẩy sự đồng thuận",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0011",
+   "pattern_jp": "事前に認識合わせをする",
+   "meaning_vi": "Thống nhất cách hiểu trước",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0011",
+   "pattern_jp": "認識合わせが不足する",
+   "meaning_vi": "Thiếu sự thống nhất cách hiểu",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0012",
+   "pattern_jp": "手戻りが発生する",
+   "meaning_vi": "Phát sinh việc làm lại",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0012",
+   "pattern_jp": "手戻りを防ぐ",
+   "meaning_vi": "Ngăn việc làm lại",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0013",
+   "pattern_jp": "横展開を図る",
+   "meaning_vi": "Tìm cách nhân rộng",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0013",
+   "pattern_jp": "他部署に横展開する",
+   "meaning_vi": "Nhân rộng sang bộ phận khác",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0014",
+   "pattern_jp": "暫定対応を検討する",
+   "meaning_vi": "Xem xét xử lý tạm thời",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0014",
+   "pattern_jp": "暫定対応で復旧する",
+   "meaning_vi": "Khôi phục bằng xử lý tạm thời",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0015",
+   "pattern_jp": "恒久対応を計画する",
+   "meaning_vi": "Lập kế hoạch xử lý lâu dài",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0015",
+   "pattern_jp": "恒久対応を完了する",
+   "meaning_vi": "Hoàn tất xử lý lâu dài",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0016",
+   "pattern_jp": "影響範囲を特定する",
+   "meaning_vi": "Xác định phạm vi ảnh hưởng",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0016",
+   "pattern_jp": "影響範囲を調査する",
+   "meaning_vi": "Điều tra phạm vi ảnh hưởng",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0017",
+   "pattern_jp": "再現性が高い",
+   "meaning_vi": "Khả năng tái hiện cao",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0017",
+   "pattern_jp": "再現性を検証する",
+   "meaning_vi": "Kiểm chứng khả năng tái hiện",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0018",
+   "pattern_jp": "見積もりを依頼する",
+   "meaning_vi": "Yêu cầu ước tính",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0018",
+   "pattern_jp": "見積もりを見直す",
+   "meaning_vi": "Xem xét lại ước tính",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0019",
+   "pattern_jp": "冗長化を検討する",
+   "meaning_vi": "Xem xét thiết lập dự phòng",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0019",
+   "pattern_jp": "冗長化を構成する",
+   "meaning_vi": "Thiết lập cấu hình dự phòng",
+   "sort_order": 3
+  },
+  {
+   "vocabulary_code": "IT-0020",
+   "pattern_jp": "合意形成を図る",
+   "meaning_vi": "Hướng tới đồng thuận",
+   "sort_order": 2
+  },
+  {
+   "vocabulary_code": "IT-0020",
+   "pattern_jp": "合意形成に時間をかける",
+   "meaning_vi": "Dành thời gian hình thành đồng thuận",
+   "sort_order": 3
+  }
+ ],
+ "related_words": [
+  {
+   "vocabulary_code": "IT-0011",
+   "target_code": "",
+   "word": "すり合わせ",
+   "reading": "すりあわせ",
+   "romaji": "suriawase",
+   "meaning": "Điều chỉnh để thống nhất",
+   "relation_type": "SYNONYM",
+   "example_jp": "関係者とすり合わせを行います。",
+   "example_vi": "Trao đổi để thống nhất với các bên.",
+   "nuance": "Nhấn mạnh điều chỉnh qua trao đổi.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0012",
+   "target_code": "",
+   "word": "やり直し",
+   "reading": "やりなおし",
+   "romaji": "yarinaoshi",
+   "meaning": "Làm lại",
+   "relation_type": "SYNONYM",
+   "example_jp": "設計のやり直しが必要です。",
+   "example_vi": "Cần thiết kế lại.",
+   "nuance": "Chỉ hành động làm lại nói chung, không nhất thiết quay về bước trước.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0013",
+   "target_code": "",
+   "word": "水平展開",
+   "reading": "すいへいてんかい",
+   "romaji": "suihei tenkai",
+   "meaning": "Triển khai theo chiều ngang",
+   "relation_type": "SYNONYM",
+   "example_jp": "対策を水平展開します。",
+   "example_vi": "Nhân rộng biện pháp.",
+   "nuance": "Gần nghĩa, nhấn mạnh áp dụng sang phạm vi tương đương.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0014",
+   "target_code": "",
+   "word": "応急処置",
+   "reading": "おうきゅうしょち",
+   "romaji": "oukyuu shochi",
+   "meaning": "Biện pháp ứng phó tức thời",
+   "relation_type": "SYNONYM",
+   "example_jp": "応急処置でサービスを復旧します。",
+   "example_vi": "Khôi phục dịch vụ bằng biện pháp tức thời.",
+   "nuance": "Nhấn mạnh ứng phó tức thời.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0015",
+   "target_code": "",
+   "word": "根本対策",
+   "reading": "こんぽんたいさく",
+   "romaji": "konpon taisaku",
+   "meaning": "Biện pháp xử lý tận gốc",
+   "relation_type": "SYNONYM",
+   "example_jp": "再発防止のため根本対策を講じます。",
+   "example_vi": "Áp dụng biện pháp tận gốc để ngăn tái diễn.",
+   "nuance": "Nhấn mạnh xử lý nguyên nhân gốc.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0016",
+   "target_code": "",
+   "word": "影響箇所",
+   "reading": "えいきょうかしょ",
+   "romaji": "eikyou kasho",
+   "meaning": "Vị trí bị ảnh hưởng",
+   "relation_type": "SYNONYM",
+   "example_jp": "影響箇所を洗い出します。",
+   "example_vi": "Liệt kê các vị trí bị ảnh hưởng.",
+   "nuance": "Chỉ vị trí cụ thể thay vì toàn bộ phạm vi.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0017",
+   "target_code": "",
+   "word": "再現不可",
+   "reading": "さいげんふか",
+   "romaji": "saigen fuka",
+   "meaning": "Không thể tái hiện",
+   "relation_type": "CONTRAST",
+   "example_jp": "現時点では再現不可です。",
+   "example_vi": "Hiện tại không thể tái hiện.",
+   "nuance": "Mô tả trạng thái không thể tái hiện, không phải mức độ.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0018",
+   "target_code": "",
+   "word": "概算",
+   "reading": "がいさん",
+   "romaji": "gaisan",
+   "meaning": "Ước tính sơ bộ",
+   "relation_type": "SYNONYM",
+   "example_jp": "まず概算を提示します。",
+   "example_vi": "Trước hết đưa ra ước tính sơ bộ.",
+   "nuance": "Ước tính sơ bộ, chưa chi tiết.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0019",
+   "target_code": "",
+   "word": "単一構成",
+   "reading": "たんいつこうせい",
+   "romaji": "tanitsu kousei",
+   "meaning": "Cấu hình đơn",
+   "relation_type": "CONTRAST",
+   "example_jp": "単一構成では障害時に停止する可能性があります。",
+   "example_vi": "Cấu hình đơn có thể ngừng hoạt động khi xảy ra sự cố.",
+   "nuance": "Cấu hình không có thành phần dự phòng tương ứng.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0020",
+   "target_code": "",
+   "word": "意見調整",
+   "reading": "いけんちょうせい",
+   "romaji": "iken chousei",
+   "meaning": "Điều phối ý kiến",
+   "relation_type": "SYNONYM",
+   "example_jp": "関係者の意見調整を行います。",
+   "example_vi": "Điều phối ý kiến của các bên.",
+   "nuance": "Nhấn mạnh điều phối ý kiến, chưa chắc đã đạt đồng thuận.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0014",
+   "target_code": "IT-0015",
+   "word": "恒久対応",
+   "reading": "こうきゅうたいおう",
+   "romaji": "koukyuu taiou",
+   "meaning": "Xử lý lâu dài",
+   "relation_type": "CONTRAST",
+   "example_jp": "恒久対応を計画します。",
+   "example_vi": "Lập kế hoạch xử lý lâu dài.",
+   "nuance": "Khác với xử lý tạm thời.",
+   "sort_order": 1
+  },
+  {
+   "vocabulary_code": "IT-0015",
+   "target_code": "IT-0014",
+   "word": "暫定対応",
+   "reading": "ざんていたいおう",
+   "romaji": "zantei taiou",
+   "meaning": "Xử lý tạm thời",
+   "relation_type": "CONTRAST",
+   "example_jp": "まず暫定対応を行います。",
+   "example_vi": "Trước hết xử lý tạm thời.",
+   "nuance": "Chưa phải giải pháp lâu dài.",
+   "sort_order": 1
+  }
+ ],
+ "categories": [
+  {
+   "id": "dev",
+   "name": "Thiết kế & Phát triển",
+   "description": "",
+   "sort_order": 1
+  },
+  {
+   "id": "test",
+   "name": "Kiểm thử & Chất lượng",
+   "description": "",
+   "sort_order": 2
+  },
+  {
+   "id": "infra",
+   "name": "Mạng & Hạ tầng",
+   "description": "",
+   "sort_order": 3
+  },
+  {
+   "id": "pm",
+   "name": "Quản lý dự án",
+   "description": "",
+   "sort_order": 4
+  },
+  {
+   "id": "req",
+   "name": "Yêu cầu & Đặc tả",
+   "description": "",
+   "sort_order": 5
+  },
+  {
+   "id": "ops",
+   "name": "Vận hành & Hỗ trợ",
+   "description": "",
+   "sort_order": 6
+  }
+ ]
+}

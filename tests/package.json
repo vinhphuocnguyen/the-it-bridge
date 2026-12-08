@@ -12,7 +12,7 @@
     "test:search": "node test_search_parity.js",
     "test:paging": "node test_api_paging.js",
     "test:ui": "node smoke.js",
-    "test": "npm run test:db && npm run test:privileges && npm run test:rpc && npm run test:admin-write && npm run test:seed && npm run test:roundtrip && npm run test:search && npm run test:paging && npm run test:membership && npm run test:future && npm run test:rollback && npm run test:docs && npm run test:assets && npm run test:footer && npm run test:account-ui && npm run test:embeds && npm run test:ui",
+    "test": "npm run test:db && npm run test:privileges && npm run test:rpc && npm run test:admin-write && npm run test:seed && npm run test:roundtrip && npm run test:search && npm run test:paging && npm run test:membership && npm run test:future && npm run test:rollback && npm run test:docs && npm run test:assets && npm run test:footer && npm run test:account-ui && npm run test:embeds && npm run test:import && npm run test:workbook && npm run test:workbook-browser && npm run test:workbook-live && npm run test:auth && npm run test:ui",
     "test:footer": "node test_footer.js",
     "test:membership": "node test_membership.js",
     "test:account-ui": "node test_account_ui.js",
@@ -21,14 +21,22 @@
     "test:assets": "node test_assets.js",
     "test:docs": "node test_docs_sync.js",
     "docs:gen": "node gen_docs.js",
-    "test:embeds": "node test_embed_hints.js"
+    "test:embeds": "node test_embed_hints.js",
+    "test:import": "node test_import_module.js",
+    "test:auth": "node test_auth_flow.js",
+    "test:workbook": "node test_workbook_import.js",
+    "test:workbook-browser": "node e2e/test_workbook_browser.js",
+    "test:workbook-live": "node e2e/test_workbook_live.js"
   },
   "engines": {
     "node": ">=18"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.2",
+    "@supabase/supabase-js": "2.120.0",
     "jsdom": "24.1.3",
+    "pg": "8.23.1",
+    "puppeteer-core": "26.0.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   }

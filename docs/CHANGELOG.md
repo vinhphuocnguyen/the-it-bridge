@@ -173,3 +173,50 @@ Branch `feature/v0.3.3.1`. Based on the V0.3.3 source. `main` is not changed. No
 - tests/test_embed_hints.js (new), tests/package.json
 - docs/HOTFIX_V0.3.3.3.md (new), docs/CHANGELOG.md, docs/TEST_RESULTS.md, docs/REQUIREMENT_TRACEABILITY.md, docs/KNOWN_ISSUES.md
 
+## V0.3.4.0 — Admin workbook import (five sheets, ExcelJS) and auth hardening
+
+### Added
+- Migration 0005 (consolidated, not deployed): `import_history` (admin-only RLS), `admin_preview_workbook` and `admin_import_workbook`, with DB-level admin check, validation of all five sheets before any write, batch limits, and an atomic parent/child import. Legacy single-sheet functions are dropped.
+- Admin screen "Nhập từ Excel" reads the V1.1 workbook's five sheets (`05_Categories`, `01_Vocabulary`, `02_Examples`, `03_Patterns`, `04_RelatedWords`) in the browser with ExcelJS 4.4.0 (self-hosted, lazy-loaded on that screen only). Preview, skip-existing (default), explicit update mode with confirmation, import history, and Excel template download.
+- Japanese TTS buttons on pattern items and related-word examples.
+- `supabase/rollback/0005_down.sql` removes the import functions and `import_history` only.
+
+### Changed
+- Import accepts .xlsx only. CSV support from the earlier draft is removed.
+- Workbooks written with an `x:` SpreadsheetML prefix are read after an in-memory namespace rewrite (JSZip 3.10.1, self-hosted).
+
+### Removed
+- SheetJS (`xlsx`) from the frontend and test tree.
+- `tests/test_import_db.js`, `tests/integration/import_live_check.js`, migration 0006 and its rollback (consolidated into 0005).
+
+### Fixed (BUG-UI-001 and content, final review)
+- Text contrast in the vocabulary information boxes: `--navy-2` was a background colour used as text (1.09:1). It is now the text colour `#2B4A6F`.
+- `--primary` (text and buttons) changed to `#0369A1` for WCAG AA (white on the old blue measured 4.1:1; now 5.93:1). The V0.3.3.2 blue stays as `--brand` for decorative use.
+- Muted counter and chevron on coloured tints use `#4E5F75` (was 4.47:1, now 6.13:1). The global `--text-2` token is unchanged.
+- Every imported example is shown on the card and flashcard, each with a speak button. The duplicate speak button in related items is removed.
+- ZIP limits before decompression: at most 100 parts, 8 MB per part, 24 MB in total, compression ratio at most 100:1.
+- LibreOffice booleans (`TRUE()` / `FALSE()` formulas with no cached value) are read correctly.
+- `smoke.js` exits non-zero when a check fails.
+- Local serve of fixture sub-paths (`/__fixtures/limits/...`), with a path-escape guard.
+
+### Fixed (auth, KI-56..KI-59)
+- Sign-up now passes `emailRedirectTo` (KI-56).
+- Resend confirmation email on sign-up and sign-in screens, using `auth.resend` (KI-57).
+- Unconfirmed accounts get a clear message instead of "wrong password" (KI-58).
+- One redirect source, `API.appRedirect()`, for sign-up, resend and password reset. Removed the `#reset` variant (KI-59).
+
+### Tests (current)
+- `tests/test_workbook_import.js` (PGlite, migrations 0001–0005, real workbook, batch and payload limits): 80 PASS.
+- `tests/test_import_module.js` (import logic): 19 PASS.
+- `tests/e2e/test_workbook_browser.js` (headless Chrome, ZIP limits, LibreOffice copy): 25 PASS.
+- `tests/e2e/test_workbook_live.js` (Postgres, PostgREST, app in Chrome, contrast audit, content, layouts): 66 PASS, 1 NOT TESTED (audible TTS).
+- `tests/test_auth_flow.js`: 9 PASS.
+- Full `npm test` in `tests/`: exit 0. Details in `docs/RELEASE_V0.3.4.0.md`.
+- Earlier draft counts (61 / 18 / 47 / 15) are historical and are in `docs/TEST_RESULTS.md`.
+
+### Not included / NOT TESTED
+- Audible Japanese speech (no `ja-JP` voice in headless Chrome).
+- Microsoft Excel and Google Sheets output (LibreOffice copy PASS).
+- Supabase Cloud DEV and Production: sign-up email, resend, redirect links, SMTP, Site URL, and the admin import.
+- Physical phones and Safari or Firefox (emulated 390 px viewport only).
+

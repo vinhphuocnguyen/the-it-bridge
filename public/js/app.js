@@ -40,7 +40,7 @@
       strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", focusable: "false" },
       shapes.map(function (s, i) { return h(s[0], Object.assign({ key: i }, s[1])); }));
   }
-  var ROUTES = ["home", "login", "signup", "forgot", "reset", "terms", "privacy", "admin", "admin-add", "admin-edit",
+  var ROUTES = ["home", "login", "signup", "forgot", "reset", "terms", "privacy", "admin", "admin-add", "admin-edit", "admin-import",
     "profile-setup", "my-profile", "my-learning"].concat(MODULES.map(function (m) { return m.id; }));
 
   function readHash() {
@@ -120,10 +120,10 @@
       h("p", { className: "rel-nuance" }, h("strong", null, "Sắc thái so với từ chính: "), item.nuance),
       h("div", { className: "example" },
         h("div", { className: "ja" }, item.example.ja),
+        h(SpeakBtn, { text: item.example.ja, label: "Nghe câu", small: true }),
         h("div", { className: "vi" }, item.example.vi)),
       h("div", { className: "actions" },
         h(SpeakBtn, { text: item.kana, label: "Nghe từ", small: true }),
-        h(SpeakBtn, { text: item.example.ja, label: "Nghe câu", small: true }),
         target && h("button", { className: "btn ghost small", onClick: function () { props.onOpenWord(target.kanji); } },
           "Mở bài " + target.id + " →")));
   }
@@ -162,14 +162,19 @@
       w.patterns.length > 0 && h("div", { className: "patterns" },
         h("div", { className: "label" }, "Mẫu câu thường gặp"),
         h("ul", null, w.patterns.map(function (p, i) {
-          return h("li", { key: i }, h("span", { className: "pat" }, p.ja), h("span", { className: "muted small" }, " — " + p.vi));
+          return h("li", { key: i }, h("span", { className: "pat" }, p.ja), h("span", { className: "muted small" }, " — " + p.vi),
+            " ", h(SpeakBtn, { text: p.ja, label: "Nghe mẫu", small: true }));
         }))),
-      w.example.ja && h("div", { className: "example" },
-        h("div", { className: "ja" }, w.example.ja),
-        h("div", { className: "vi" }, w.example.vi)),
+      // V0.3.4.0 (BUG-UI-001 final): every imported example is shown, each with its own speak button.
+      w.examples && w.examples.length > 0 && h("div", { className: "examples" },
+        w.examples.map(function (ex, i) {
+          return h("div", { className: "example", key: i },
+            h("div", { className: "ja" }, ex.ja),
+            h(SpeakBtn, { text: ex.ja, label: "Nghe câu", small: true }),
+            h("div", { className: "vi" }, ex.vi));
+        })),
       h("div", { className: "actions" },
         h(SpeakBtn, { text: w.kana, label: "Nghe từ" }),
-        w.example.ja && h(SpeakBtn, { text: w.example.ja, label: "Nghe câu" }),
         h("button", { className: "btn ghost" + (props.fav ? " fav-on" : ""), onClick: props.onFav, "aria-pressed": props.fav },
           props.fav ? "♥ Đã lưu" : "♡ Lưu")),
       h("div", { className: "related" },
@@ -192,9 +197,12 @@
               h("div", { className: "reading" }, w.romaji),
               h("p", { className: "meaning" }, w.meaning),
               h("p", { className: "pos" }, w.pos + " · " + categoryLabel(props.categories, w.category)),
-              w.example.ja && h("div", { className: "example" },
-                h("div", { className: "ja" }, w.example.ja),
-                h("div", { className: "vi" }, w.example.vi)))
+              w.examples && w.examples.length > 0 && h("div", { className: "examples" },
+                w.examples.map(function (ex, i) {
+                  return h("div", { className: "example", key: i },
+                    h("div", { className: "ja" }, ex.ja),
+                    h("div", { className: "vi" }, ex.vi));
+                })))
           : h("div", { className: "face" },
               h("div", { className: "kanji huge" }, w.kanji),
               h("div", { className: "muted" }, w.id))),
@@ -424,13 +432,26 @@
     var pS = useState(""), pass = pS[0], setPass = pS[1];
     var errS = useState(null), err = errS[0], setErr = errS[1];
     var busyS = useState(false), busy = busyS[0], setBusy = busyS[1];
+    var unconfS = useState(false), unconfirmed = unconfS[0], setUnconfirmed = unconfS[1];
+    var resS = useState(null), resent = resS[0], setResent = resS[1];
     function submit(e) {
       e.preventDefault();
       if (!email || !pass) { setErr("Nhập đầy đủ email và mật khẩu."); return; }
-      setBusy(true); setErr(null);
+      setBusy(true); setErr(null); setUnconfirmed(false); setResent(null);
       API.signIn(email.trim(), pass).then(function () {
         setBusy(false); props.go("home");
-      }).catch(function (x) { setBusy(false); setErr(errText(x, "Đăng nhập thất bại.")); });
+      }).catch(function (x) {
+        setBusy(false);
+        setUnconfirmed(!!x && x.code === "EMAIL_NOT_CONFIRMED");
+        setErr(errText(x, "Đăng nhập thất bại."));
+      });
+    }
+    function resend() {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setResent("Nhập email hợp lệ để gửi lại."); return; }
+      setBusy(true);
+      API.resendConfirmation(email.trim()).then(function () {
+        setBusy(false); setResent("Nếu tài khoản tồn tại và chưa xác nhận, email xác nhận đã được gửi lại.");
+      }).catch(function (x) { setBusy(false); setResent(errText(x, "Không gửi lại được email.")); });
     }
     return h("div", { className: "wrap" },
       h("form", { className: "auth-card", onSubmit: submit },
@@ -441,6 +462,8 @@
         h("label", null, h("span", null, "Mật khẩu"),
           h("input", { type: "password", autoComplete: "current-password", value: pass, onChange: function (e) { setPass(e.target.value); }, required: true })),
         err && h(Notice, { tone: "error" }, err),
+        unconfirmed && h("button", { className: "btn ghost", type: "button", onClick: resend, disabled: busy }, "Gửi lại email xác nhận"),
+        resent && h(Notice, { tone: "ok" }, resent),
         h("button", { className: "btn primary", type: "submit", disabled: busy }, busy ? "Đang đăng nhập…" : "Đăng nhập"),
         h("p", { className: "muted small" }, "Chưa có tài khoản? ",
           h("button", { className: "link", type: "button", onClick: function () { props.go("signup"); } }, "Đăng ký")),
@@ -455,6 +478,13 @@
     var errS = useState(null), err = errS[0], setErr = errS[1];
     var okS = useState(null), ok = okS[0], setOk = okS[1];
     var busyS = useState(false), busy = busyS[0], setBusy = busyS[1];
+    var pendS = useState(null), pendingEmail = pendS[0], setPendingEmail = pendS[1];
+    function resend() {
+      setBusy(true); setErr(null);
+      API.resendConfirmation(pendingEmail).then(function () {
+        setBusy(false); setOk("Nếu tài khoản tồn tại và chưa xác nhận, email xác nhận đã được gửi lại.");
+      }).catch(function (x) { setBusy(false); setErr(errText(x, "Không gửi lại được email.")); });
+    }
     function submit(e) {
       e.preventDefault();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setErr("Email không đúng định dạng."); return; }
@@ -462,7 +492,7 @@
       setBusy(true); setErr(null);
       API.signUp(email.trim(), pass, name.trim()).then(function (r) {
         setBusy(false);
-        if (r.needsConfirmation) setOk("Đăng ký thành công. Kiểm tra email để xác nhận tài khoản trước khi đăng nhập.");
+        if (r.needsConfirmation) { setPendingEmail(email.trim()); setOk("Đăng ký thành công. Kiểm tra email để xác nhận tài khoản trước khi đăng nhập."); }
         else props.go("home");
       }).catch(function (x) { setBusy(false); setErr(errText(x, "Đăng ký thất bại.")); });
     }
@@ -479,6 +509,7 @@
           h("input", { type: "password", autoComplete: "new-password", value: pass, onChange: function (e) { setPass(e.target.value); }, required: true })),
         err && h(Notice, { tone: "error" }, err),
         ok && h(Notice, { tone: "ok" }, ok),
+        pendingEmail && h("button", { className: "btn ghost", type: "button", onClick: resend, disabled: busy }, "Gửi lại email xác nhận"),
         h("button", { className: "btn primary", type: "submit", disabled: busy }, busy ? "Đang đăng ký…" : "Đăng ký"),
         h("p", { className: "muted small" }, "Đã có tài khoản? ",
           h("button", { className: "link", type: "button", onClick: function () { props.go("login"); } }, "Đăng nhập"))));
@@ -497,6 +528,142 @@
   }
 
   /* ---------- Admin ---------- */
+  /* ---------- Admin: workbook import (V0.3.4.0) ---------- */
+  // Flow: ExcelJS loads only while this screen is open -> five sheets parsed in the browser ->
+  // server preview (no writes) -> explicit import. Skip-existing is the default. Update mode needs confirmation.
+  function fmtWhen(iso) { try { return new Date(iso).toLocaleString("vi-VN"); } catch (e) { return String(iso || ""); } }
+  function errLine(e) { return (e.sheet ? e.sheet + (e.row ? ", dòng " + e.row : "") + ": " : "") + e.problem; }
+
+  function AdminImport(props) {
+    var xS = useState("loading"), xl = xS[0], setXl = xS[1];
+    var fS = useState(null), file = fS[0], setFile = fS[1];
+    var pS = useState(null), parsed = pS[0], setParsed = pS[1];
+    var mS = useState("skip"), mode = mS[0], setMode = mS[1];
+    var cS = useState(false), confirmUpd = cS[0], setConfirmUpd = cS[1];
+    var vS = useState(null), preview = vS[0], setPreview = vS[1];
+    var rS = useState(null), result = rS[0], setResult = rS[1];
+    var eS = useState(null), err = eS[0], setErr = eS[1];
+    var bS = useState(false), busy = bS[0], setBusy = bS[1];
+    var hS = useState(null), hist = hS[0], setHist = hS[1];
+    var tS = useState(0), tick = tS[0], setTick = tS[1];
+
+    useEffect(function () {
+      var alive = true;
+      window.ITB_IMPORT.loadExcelJs().then(function () { if (alive) setXl("ready"); })
+        .catch(function () { if (alive) setXl("error"); });
+      return function () { alive = false; };
+    }, []);
+
+    useEffect(function () {
+      var alive = true;
+      API.fetchImportHistory(20).then(function (rows) { if (alive) setHist(rows); })
+        .catch(function () { if (alive) setHist([]); });
+      return function () { alive = false; };
+    }, [tick]);
+
+    function runPreview(p, m) {
+      setBusy(true); setErr(null); setPreview(null);
+      return API.previewWorkbook(p.payload, m).then(function (r) { setPreview(r); setBusy(false); })
+        .catch(function (x) { setBusy(false); setErr(errText(x, "Không kiểm tra được tệp trên máy chủ. Chưa ghi dữ liệu nào.")); });
+    }
+    function onFile(e) {
+      var f = e.target.files && e.target.files[0];
+      // Clear the input so choosing the same file again fires a change event (browsers ignore re-selection otherwise).
+      try { e.target.value = ""; } catch (x) {}
+      setFile(f || null); setParsed(null); setPreview(null); setResult(null); setErr(null); setConfirmUpd(false);
+      if (!f) return;
+      setBusy(true);
+      window.ITB_IMPORT.parseFile(f).then(function (p) {
+        setParsed(p); setBusy(false);
+        if (p.ok) runPreview(p, mode);
+      }).catch(function (x) {
+        setBusy(false);
+        var ZIP_MSG = {
+          zip_too_many_parts: "Tệp có quá nhiều thành phần nội bộ (tối đa 100).",
+          zip_part_too_large: "Một thành phần của tệp quá lớn sau khi giải nén (tối đa 8 MB).",
+          zip_total_too_large: "Tệp quá lớn sau khi giải nén (tối đa 24 MB). Có thể tệp bị nén bất thường.",
+          zip_bad_ratio: "Tỷ lệ nén của tệp bất thường; tệp bị từ chối vì lý do an toàn.",
+          zip_unreadable_sizes: "Không đọc được kích thước nội bộ của tệp .xlsx."
+        };
+        setErr(x && x.message === "file_too_large" ? "Tệp quá lớn (tối đa 2 MB)."
+          : x && ZIP_MSG[x.message] ? ZIP_MSG[x.message]
+          : x && x.message === "exceljs_unavailable" ? "Không tải được bộ đọc Excel. Kiểm tra kết nối rồi thử lại."
+          : "Không đọc được tệp. Hãy dùng tệp .xlsx đúng mẫu Vocabulary Master V1.1.");
+      });
+    }
+    function onMode(m) {
+      setMode(m); setConfirmUpd(false); setResult(null);
+      if (parsed && parsed.ok) runPreview(parsed, m);
+    }
+    function onTemplate() {
+      setErr(null);
+      window.ITB_IMPORT.downloadTemplate().catch(function () { setErr("Không tạo được mẫu Excel. Kiểm tra kết nối rồi thử lại."); });
+    }
+    var canImport = !!parsed && parsed.ok && !!preview && preview.valid && !busy && !result && (mode === "skip" || confirmUpd);
+    function doImport() {
+      if (!canImport) return;
+      setBusy(true); setErr(null);
+      API.importWorkbook(parsed.payload, mode, mode === "update" && confirmUpd, file ? file.name : "").then(function (r) {
+        setBusy(false); setResult(r); setTick(function (t) { return t + 1; });
+      }).catch(function (x) { setBusy(false); setErr(errText(x, "Nhập không thành công. Không có dòng nào được ghi.")); });
+    }
+
+    var problems = parsed && !parsed.ok ? parsed.errors : (preview && !preview.valid ? preview.errors : []);
+    var warnings = (parsed && parsed.warnings || []).concat(preview && preview.warnings || []);
+    var c = preview && preview.counts;
+    var upd = mode === "update";
+    return h("div", { className: "wrap admin-import" },
+      h("div", { className: "admin-head" }, h("h2", null, "Nhập từ vựng (Excel)"),
+        h("button", { className: "btn ghost small", onClick: function () { props.go("admin"); } }, "← Danh sách")),
+      h("p", { className: "muted small" }, "Tệp .xlsx theo mẫu Vocabulary Master V1.1, gồm 5 sheet: 01_Vocabulary, 02_Examples, 03_Patterns, 04_RelatedWords, 05_Categories. Mọi sheet được kiểm tra trước; nếu có lỗi thì không dòng nào được ghi."),
+      h("div", { className: "row-gap" },
+        h("button", { className: "btn ghost", onClick: onTemplate, disabled: xl !== "ready" }, "Tải mẫu Excel")),
+      xl === "loading" && h(Notice, { tone: "info" }, "Đang tải bộ đọc Excel…"),
+      xl === "error" && h(Notice, { tone: "error" }, "Không tải được bộ đọc Excel. Kiểm tra kết nối rồi tải lại trang."),
+      h("fieldset", { className: "import-mode" },
+        h("legend", null, "Chế độ nhập"),
+        h("label", null, h("input", { type: "radio", name: "imode", checked: mode === "skip", onChange: function () { onMode("skip"); } }), " Bỏ qua mã đã có (mặc định, an toàn)"),
+        h("label", null, h("input", { type: "radio", name: "imode", checked: mode === "update", onChange: function () { onMode("update"); } }), " Cập nhật mã đã có (cần xác nhận)")),
+      upd && h("label", { className: "notice warn" },
+        h("input", { type: "checkbox", checked: confirmUpd, onChange: function (e) { setConfirmUpd(e.target.checked); } }),
+        " Tôi xác nhận: nội dung các mã đã có trong tệp sẽ bị ghi đè; ví dụ, mẫu câu và từ liên quan của những mã đó sẽ được thay bằng nội dung trong tệp. UUID, yêu thích, tiến độ học và hồ sơ được giữ nguyên. Trạng thái công khai của từ đã có không đổi."),
+      h("input", { type: "file", accept: ".xlsx", onChange: onFile, disabled: busy || xl !== "ready" }),
+      file && h("p", { className: "small" }, "Tệp: " + file.name),
+      busy && h(Notice, { tone: "info" }, "Đang xử lý…"),
+      err && h(Notice, { tone: "error" }, err),
+      problems.length > 0 && h("div", { className: "notice error" },
+        h("strong", null, "Tệp chưa hợp lệ. Chưa ghi dữ liệu nào. Sửa các dòng sau rồi chọn lại tệp:"),
+        h("ul", null, problems.slice(0, 200).map(function (e, i) { return h("li", { key: i }, errLine(e)); })),
+        problems.length > 200 && h("p", null, "Còn " + (problems.length - 200) + " lỗi khác.")),
+      warnings.length > 0 && h("div", { className: "notice info" },
+        h("strong", null, "Cảnh báo (không chặn nhập):"),
+        h("ul", null, warnings.map(function (w, i) { return h("li", { key: i }, errLine(w)); }))),
+      preview && preview.valid && !result && h("div", { className: "notice info" },
+        h("p", null, "Từ vựng: " + c.vocabularies.total + " dòng, " + c.vocabularies.new + " từ mới" +
+          (c.vocabularies.existing ? ", " + c.vocabularies.existing + " mã đã có (" + preview.existing_codes.join(", ") + ")" : "") + "."),
+        h("ul", null,
+          h("li", null, "Ví dụ: " + c.examples.to_insert + " dòng mới" + (upd ? ", thay " + c.examples.existing_code_rows + " dòng của mã đã có" : ", bỏ qua " + c.examples.existing_code_rows + " dòng của mã đã có")),
+          h("li", null, "Mẫu câu: " + c.patterns.to_insert + " dòng mới" + (upd ? ", thay " + c.patterns.existing_code_rows + " dòng của mã đã có" : ", bỏ qua " + c.patterns.existing_code_rows + " dòng của mã đã có")),
+          h("li", null, "Từ liên quan: " + c.related_words.to_insert + " dòng mới" + (upd ? ", thay " + c.related_words.existing_code_rows + " dòng của mã đã có" : ", bỏ qua " + c.related_words.existing_code_rows + " dòng của mã đã có")),
+          h("li", null, "Danh mục: " + c.categories.new + " mới, " + c.categories.existing + " đã có (không ghi đè)."))),
+      canImport && h("button", { className: "btn primary", onClick: doImport }, upd ? "Cập nhật theo tệp" : "Nhập từ mới"),
+      result && h(Notice, { tone: "ok" },
+        "Hoàn tất (" + (result.mode === "update" ? "cập nhật" : "bỏ qua mã đã có") + "): thêm " + result.vocabularies_inserted +
+        " từ, cập nhật " + result.vocabularies_updated + ", bỏ qua " + result.vocabularies_skipped + ". Ví dụ " + result.examples_written +
+        ", mẫu câu " + result.patterns_written + ", từ liên quan " + result.related_words_written + ", danh mục mới " + result.categories_inserted +
+        ". Từ mới ở trạng thái Draft trừ khi cột is_published = TRUE."),
+      h("h3", null, "Lịch sử nhập"),
+      hist === null ? h("p", { className: "muted small" }, "Đang tải…")
+        : hist.length === 0 ? h("p", { className: "muted small" }, "Chưa có lượt nhập nào.")
+        : h("table", { className: "import-history" },
+          h("thead", null, h("tr", null, h("th", null, "Thời gian"), h("th", null, "Chế độ"), h("th", null, "Tệp"), h("th", null, "Thêm"), h("th", null, "Cập nhật"), h("th", null, "Bỏ qua"))),
+          h("tbody", null, hist.map(function (r) {
+            return h("tr", { key: r.id },
+              h("td", null, fmtWhen(r.created_at)), h("td", null, r.mode === "update" ? "Cập nhật" : "Bỏ qua"), h("td", null, r.file_name),
+              h("td", null, String((r.inserted_codes || []).length)), h("td", null, String((r.updated_codes || []).length)), h("td", null, String((r.skipped_codes || []).length)));
+          }))));
+  }
+
   function AdminList(props) {
     var qS = useState(""), q = qS[0], setQ = qS[1];
     var pS = useState(1), page = pS[0], setPage = pS[1];
@@ -544,6 +711,7 @@
           h("span", { className: "sr" }, "Tìm trong danh sách quản trị"),
           h("input", { type: "search", placeholder: "Tìm theo mã, từ, cách đọc, nghĩa…", value: q,
             onChange: function (e) { setQ(e.target.value); setPage(1); } })),
+        h("button", { className: "btn ghost", onClick: function () { props.go("admin-import"); } }, "Nhập từ Excel"),
         h("button", { className: "btn primary", onClick: function () { props.go("admin-add"); } }, "+ Thêm từ vựng")),
       msg && h(Notice, { tone: msg.tone }, msg.text),
       st.error ? h(Notice, { tone: "error" }, errText({ code: st.error }, "Không tải được danh sách.")) :
@@ -776,7 +944,7 @@
     var errS = useState(null), err = errS[0], setErr = errS[1];
     function submit(e) {
       e.preventDefault(); setErr(null); setBusy(true);
-      var redirect = window.location.origin + window.location.pathname;
+      var redirect = API.appRedirect();
       API.requestPasswordReset(email.trim(), redirect).then(function () {
         setBusy(false); setSent(true);
       }).catch(function (x) { setBusy(false); setErr(errText(x, "Không gửi được email. Thử lại sau.")); });
@@ -1124,10 +1292,11 @@
     else if (view === "my-learning" && session && profile) page = h(ITB_ACCOUNT.MyLearning, {
       words: words || [], progress: progress, favs: favs, go: go
     });
-    else if (view === "admin" || view === "admin-add" || view === "admin-edit") {
+    else if (view === "admin" || view === "admin-add" || view === "admin-edit" || view === "admin-import") {
       if (!configured || !session) page = h(AccessDenied, { go: go, session: session });
       else if (!roleLoaded) page = h("div", { className: "wrap" }, h("div", { className: "empty" }, "Đang kiểm tra quyền…"));
       else if (!isAdmin) page = h(AccessDenied, { go: go, session: session });
+      else if (view === "admin-import") page = h(AdminImport, { go: go });
       else if (view === "admin" || (view === "admin-edit" && !editing)) page = h(AdminList, { go: go, categories: categories,
         onEdit: function (w) { setEditing(w); go("admin-edit"); } });
       else page = h(WordEditor, { key: editing && view === "admin-edit" ? editing.dbId : "new", go: go, categories: categories,

@@ -197,7 +197,7 @@
     function sendReset() {
       if (!email) return;
       setBusy(true); setMsg(null);
-      API.sendPasswordChangeEmail(email, window.location.origin + window.location.pathname + "#reset")
+      API.sendPasswordChangeEmail(email)
         .then(function () { setBusy(false); setTone("info"); setMsg("Đã gửi email đặt lại mật khẩu tới địa chỉ của bạn."); })
         .catch(function (x) { setBusy(false); setTone("error"); setMsg(x.message); });
     }

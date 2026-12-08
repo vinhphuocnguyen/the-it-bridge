@@ -32,3 +32,13 @@ Scope: `supabase/migrations/0004_v0331_membership.sql`. This file is additive an
 ## Known limits
 - Tested on PGlite (Postgres WASM), not on Supabase. Auth, PostgREST and JWT behaviour on Supabase are unverified (see KNOWN_ISSUES KI-30).
 - Future migration drafts in `supabase/future/` are NOT part of this migration and must not be run.
+
+## V0.3.4.0 — Migration 0005 (bulk import, hợp nhất)
+- File: `supabase/migrations/0005_v0340_bulk_import.sql` (đã hợp nhất; `0006` đã bị xóa, chưa từng deploy).
+- Nội dung: tạo bảng `import_history` (RLS: chỉ admin SELECT; không quyền ghi cho client); tạo `wb_err`, `admin_workbook_check`, `admin_preview_workbook(jsonb, text)`, `admin_import_workbook(jsonb, text, boolean, text)`; xóa các hàm legacy `admin_import_vocabularies`, `admin_preview_vocabulary_import`, `vocab_import_validate` nếu có. Không đổi dữ liệu vocabularies, examples, patterns, related_words, categories, profiles, favourites hay progress.
+- Chạy trên DEV trước, sau 0001–0004. Migration có thể chạy lại (idempotent).
+- Kiểm tra sau khi chạy: `select to_regprocedure('public.admin_import_vocabularies(jsonb)')` trả về null; `select to_regprocedure('public.admin_import_workbook(jsonb,text,boolean,text)')` trả về giá trị; `select relrowsecurity from pg_class where relname='import_history'` trả về true.
+- Kiểm thử tự động (không ghi vào DB thật): `tests/test_workbook_import.js` (PGlite) và `tests/e2e/test_workbook_live.js` (Postgres cục bộ, cơ sở dữ liệu `itb` riêng). Không chạy các test này trỏ vào DEV hoặc Production.
+- Production: chỉ chạy sau khi có phê duyệt rõ ràng. Sao lưu trước (`scripts/backup.mjs`).
+- Rollback: `supabase/rollback/0005_down.sql` (xóa 3 hàm import và `import_history`; giữ toàn bộ dữ liệu). Chi tiết: `docs/RELEASE_V0.3.4.0.md` mục 6.
+

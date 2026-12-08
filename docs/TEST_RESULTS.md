@@ -194,3 +194,79 @@ NOT TESTED:
 - Safari, Firefox, real phones.
 - Manual cases from earlier releases that depend on Supabase DEV (TC-MIG-M01, TC-ONB-M01/M02, TC-SYNC-M01, TC-AUTH-M01, TC-ROLL-M01, TC-RESP-M01..M03, TC-NAV-M01).
 
+## V0.3.3.3 addendum – Database authorization and RLS (local live stack)
+
+Setup: PostgreSQL 16.4 with migrations 0001–0004 and seed 0002, PostgREST 12.2.3 with a local JWT secret. The `auth` schema is a minimal stand-in: `auth.uid()` reads `request.jwt.claims` JSON, as Supabase does. Users were created in `auth.users`; profiles came from the existing trigger. Admin was set with `profiles.role = 'ADMIN'`. This is NOT Supabase cloud.
+
+Authorization check (`tests/integration/rls_live_check.js`, run twice): 17 PASS, 0 FAIL.
+- anon cannot insert or soft-delete vocabulary; anon cannot read progress.
+- member cannot insert vocabulary directly, call `admin_save_vocabulary` or `admin_set_published`, or see unpublished words.
+- member cannot change own `role` to ADMIN, cannot change another member's profile, and can update own `display_name`.
+- member can complete own profile through `save_profile`.
+- member can write own progress; cannot write progress or favourites for another user; cannot read another member's progress.
+- admin can save vocabulary through the admin RPC and see unpublished rows.
+
+Preservation and import rehearsal (local only, synthetic placeholder rows, NOT the Excel content):
+- Before: 10 seed words, 1 existing row IT-0011 added to simulate production, profiles, 2 progress rows, 1 favourite.
+- Admin RPC rejects a duplicate code (`vocabularies_code_key`), so an import must check for existing codes first.
+- Rehearsal: inserted 9, skipped 1 (IT-0011). Total 20 words, 20 distinct codes.
+- After: profiles, progress and favourites hashes unchanged. Checksums matched.
+
+Auth review (code only, not tested against GoTrue): see KNOWN_ISSUES KI-55..KI-60.
+
+NOT TESTED:
+- Excel V1.1 workbook import (file not available).
+- Sign-up confirmation email, resend, redirect URLs, SMTP, Site URL (no GoTrue or mail server locally).
+- Production and Supabase DEV authorization (only the local stack was tested).
+
+## V0.3.4.0 — HISTORICAL first draft (superseded; not a release result)
+
+> Historical. This section records the first V0.3.4.0 draft, which used the CSV and single-sheet functions and the `import_live_check.js` test. Those were removed. Do not use these numbers for release decisions. Current results: section "V0.3.4.0 — CURRENT results" at the end of this file.
+
+
+Automated, `npm test` exit 0 (with `ITB_REST_URL=http://localhost:3000` for the live embed check):
+- Existing suites: all PASS, 0 FAIL. test_assets 11 PASS, 0 BLOCKED.
+- test_embed_hints: 15 PASS (static, catalog, live PostgREST).
+- test_import_db (new): 15 PASS.
+- test_import_module (new): 19 PASS (includes real .xlsx and .csv round trip with synthetic fixtures).
+- test_auth_flow (new): 9 PASS.
+- smoke: ALL SMOKE PASS.
+
+Live integration (local PostgreSQL 16.4 + PostgREST 12.2.3, JWT HS256, anon role; NOT Supabase Cloud):
+- `tests/integration/rls_live_check.js`: 17 PASS, 0 FAIL. Denials are checked by specific error (42501) or unchanged database state. Re-run passes.
+- `tests/integration/import_live_check.js`: 16 PASS, 0 FAIL. Covers anon/member denied (42501) with no writes; preview writes nothing; invalid row rejects the whole batch (0 rows written); duplicate code in one file rejected; valid import inserts 3; re-import skips all 3 and creates no duplicates; import never overwrites an existing word; members cannot see the draft row.
+
+Migration 0005 applied twice locally (idempotent).
+
+NOT TESTED:
+- Real Vocabulary Master V1.1.xlsx import (file not provided; the 10 items IT-0011..IT-0020 were NOT imported anywhere).
+- Supabase Cloud DEV or Production, including RLS with real Auth users.
+- Sign-up confirmation email, resend, link redirect, SMTP and dashboard Site URL/Redirect URLs (KI-56..KI-60).
+- Browser test of the admin import screen with a real admin session.
+- Preservation of profiles, favourites and progress on the real deployed database (checked on local data only: the import path does not write to these tables).
+
+
+## V0.3.4.0 — CURRENT results (final review, BUG-UI-001)
+
+Full details: `docs/RELEASE_V0.3.4.0.md` sections 3 and 5.
+
+`npm test` in `tests/`: exit 0. Every suite 0 FAIL.
+
+| Suite | Result |
+|---|---|
+| test:db, privileges, rpc, admin-write, seed, search, paging, membership, future, rollback, docs, assets, footer, account-ui | all 0 FAIL (counts in release doc §3.1) |
+| test:embeds | 10 PASS, 0 FAIL, 1 NOT TESTED (needs `ITB_REST_URL`) |
+| test:import (module logic) | 19 PASS, 0 FAIL |
+| test:workbook (PGlite, batch and payload limits) | 80 PASS, 0 FAIL |
+| test:workbook-browser (headless Chrome, ZIP limits, LibreOffice copy) | 25 PASS, 0 FAIL |
+| test:workbook-live (Postgres, PostgREST, app in Chrome, contrast, content, layouts) | 66 PASS, 0 FAIL, 1 NOT TESTED (audible speech) |
+| test:auth | 9 PASS, 0 FAIL |
+| test:ui (smoke) | ALL SMOKE PASS (exit code now enforced) |
+
+Contrast audit (`e2e/lib_contrast.js`), desktop and 390 px: 0 failing text nodes on the vocabulary card, profile, login, sign-up and admin import screens. Before the fix the same audit failed on those screens (release doc §5.3).
+
+NOT TESTED:
+- Audible Japanese speech (no `ja-JP` voice in headless Chrome).
+- Microsoft Excel and Google Sheets output (LibreOffice copy PASS).
+- Supabase Cloud DEV and Production.
+- Physical phones and Safari or Firefox (emulated 390 px viewport only).
