@@ -126,3 +126,43 @@ Command: `cd tests && npm test` (exit code 0). Environment: Node, PGlite 0.6.2, 
 ### Syntax and compatibility
 - `node --check` passes for all browser and tooling scripts (checked in `test_assets`).
 - Migrations 0001–0003 are unchanged, and `test_membership` runs them before 0004 without error.
+
+## V0.3.3.2 – Actual results (local, branch feature/v0.3.3.2)
+
+Automated (`npm test` in tests/, exit 0):
+
+| Suite | Result |
+|---|---|
+| test_db | 36 PASS, 0 FAIL |
+| test_privileges | 28 PASS, 0 FAIL |
+| test_rpc | 11 PASS, 0 FAIL |
+| test_admin_write | 23 PASS, 0 FAIL |
+| test_seed_idempotent | 11 PASS, 0 FAIL |
+| test_roundtrip | PASS |
+| test_search_parity | 28 PASS, 0 FAIL |
+| test_api_paging | 17 PASS, 0 FAIL |
+| test_membership | 59 PASS, 0 FAIL |
+| test_future_drafts | 20 PASS, 0 FAIL |
+| test_rollback | 9 PASS, 0 FAIL |
+| test_docs_sync | 4 PASS, 0 FAIL |
+| test_assets | 10 PASS, 0 FAIL, 1 BLOCKED (logo missing, BUG-005) |
+| test_footer | 63 PASS, 0 FAIL |
+| test_account_ui | 66 PASS, 0 FAIL |
+| smoke | ALL SMOKE PASS (includes 12 new V0.3.3.2 checks) |
+
+Layout (headless Google Chrome, local React copy, CDN unreachable from the test environment):
+
+| Width | Horizontal overflow | Support Us visible |
+|---|---|---|
+| 320px | No (page 305px) | Yes |
+| 375px | No | Yes |
+| 390px | No | Yes |
+| 768px | No | Yes |
+| 1024px | No | Yes |
+| 1280px | No | Yes |
+| 1440px | No | Yes |
+
+Header height on phones is about 250px (KI-50).
+
+NOT RUN: visual review of each screen, Safari and Firefox, real devices, Supabase DEV, manual cases TC-RESP-M01..M03, TC-NAV-M01. Do not treat these as PASS.
+

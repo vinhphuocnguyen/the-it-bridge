@@ -126,3 +126,32 @@ Branch `feature/v0.3.3.1`. Based on the V0.3.3 source. `main` is not changed. No
 
 ### Not changed
 - Migrations 0001–0003. Vocabulary rows. Production V0.2 on `main`.
+
+## V0.3.3.2 – Header redesign and Japanese Light UI (UI refinement only)
+
+### Changed
+- Header is now two rows: row 1 holds the brand (logo, name, slogan) and account controls; row 2 holds the six module items.
+- Header navigation uses the Japanese labels IT語彙, ITポッドキャスト, IT資料, 日本のIT文化, ITゲーム, ランキング, each with an outline SVG icon. The Japanese Culture icon has a Sakura Pink accent.
+- Active navigation item uses a light-blue background. Coming Soon badges are removed from the header; the module pages keep their notice.
+- Support Us uses a heart icon in a light Sakura pill and is never clipped.
+- Guest account control shows the user icon and ログイン (Đăng ký kept beside it).
+- Light theme tokens (`--primary #0284C7`, `--light-blue #E0F2FE`, `--sakura #F4A6B7`, `--sakura-bg #FFF1F4`, `--washi #FAF9F6`, `--surface #FFFFFF`, `--text #172B4D`, `--text-2 #64748B`, `--border #E2E8F0`, `--gold #D4AF37`) replace the navy palette. Legacy variable names map onto them.
+- Footer, hero, primary buttons, active chips and tags use the light palette. Footer social links are dark text on white.
+- Home page and the account module use the Japanese label IT語彙 in place of IT Goi / IT Vocabulary.
+- Header logo is 64px on desktop and 44px on phones. If the logo file is missing the header shows the text name only (no duplicate).
+
+### Tests
+- `smoke.js`: label checks updated to Japanese; 12 new V0.3.3.2 header and theme checks.
+- `test_account_ui.js`: module labels updated; H-03 now asserts no Coming Soon in the header; H-04 uses `.support-btn`.
+- `test_footer.js`: F-14 now checks the V0.3.3.2 token values.
+
+### Not changed
+- No migrations, RLS, Supabase auth logic, vocabulary data, learning progress or favourite logic. Production not deployed. `main` not modified.
+
+### Modified files
+- public/css/styles.css
+- public/js/app.js
+- public/js/account.js (label only)
+- tests/smoke.js, tests/test_account_ui.js, tests/test_footer.js
+- docs/CHANGELOG.md, docs/TEST_RESULTS.md, docs/REQUIREMENT_TRACEABILITY.md, docs/KNOWN_ISSUES.md
+

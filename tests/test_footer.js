@@ -66,8 +66,8 @@ const socialLinks = w => [...w.document.querySelectorAll("footer.site-footer .so
   ok("F-12 external links use target _blank + rel noopener noreferrer in the component",
     /target: "_blank", rel: "noopener noreferrer"/.test(appSrc));
   ok("F-13 brand logo path is a relative static asset", S.brand.logo === "assets/brand/logo.webp");
-  const pal = ["#0B1736", "#00BFF3", "#FFFFFF", "#FFD700"];
-  ok("F-14 brand palette values present in CSS (navy, cyan, white, yellow)", pal.every(c => new RegExp(c, "i").test(cssSrc)));
+  const pal = ["#0284C7", "#E0F2FE", "#F4A6B7", "#FFF1F4", "#FAF9F6", "#FFFFFF", "#172B4D", "#64748B", "#E2E8F0", "#D4AF37"]; // V0.3.3.2 Japanese Light tokens
+  ok("F-14 V0.3.3.2 light palette tokens present in CSS", pal.every(c => new RegExp(c, "i").test(cssSrc)));
   ok("F-15 responsive: single column by default, two columns from 768px", /\.foot-grid\{[^}]*grid-template-columns:1fr/.test(cssSrc) && /@media \(min-width:768px\)\{[^}]*foot-grid\{grid-template-columns:1\.1fr 1fr/.test(cssSrc.replace(/\n/g, "")));
 
   // ---------- Rendered: footer on every page, for guest / user / admin ----------

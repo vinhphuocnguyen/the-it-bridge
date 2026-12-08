@@ -8,15 +8,38 @@
   var PAGE_SIZE = U.PAGE_SIZE;
   var DECK_LIMIT = 500; // flashcard deck cap (V0.3.2), see docs/KNOWN_ISSUES.md
 
-  // Header navigation (V0.3.3.1, BUG-002): exactly six items. Only IT Goi is active.
+  // Header navigation (V0.3.3.2, UI-001/UI-007): exactly six items, Japanese labels, outline icons.
+  // Only IT語彙 is active. Route ids are unchanged so existing links and tests keep working.
   var MODULES = [
-    { id: "vocabulary", label: "IT Goi", ready: true, desc: "Từ vựng tiếng Nhật chuyên ngành CNTT, có ví dụ thực tế, flashcard, từ liên quan và theo dõi tiến độ." },
-    { id: "podcast", label: "IT Podcast", ready: false, desc: "Nghe tiếng Nhật về công nghệ kèm bản dịch và từ khóa." },
-    { id: "shiryou", label: "IT Shiryou", ready: false, desc: "Tài liệu tiếng Nhật trong công việc IT." },
-    { id: "culture", label: "IT Culture", ready: false, desc: "Văn hóa làm việc IT tại Nhật Bản." },
-    { id: "game", label: "IT Game", ready: false, desc: "Trò chơi học thuật ngữ IT. Chưa có gameplay trong phiên bản này." },
-    { id: "ranking", label: "IT Ranking", ready: false, desc: "Xếp hạng dựa trên kết quả game đã được xác thực. Chưa có tính điểm trong phiên bản này." }
+    { id: "vocabulary", label: "IT語彙", icon: "book", ready: true, desc: "Từ vựng tiếng Nhật chuyên ngành CNTT, có ví dụ thực tế, flashcard, từ liên quan và theo dõi tiến độ." },
+    { id: "podcast", label: "ITポッドキャスト", icon: "headphones", ready: false, desc: "Nghe tiếng Nhật về công nghệ kèm bản dịch và từ khóa." },
+    { id: "shiryou", label: "IT資料", icon: "files", ready: false, desc: "Tài liệu tiếng Nhật trong công việc IT." },
+    { id: "culture", label: "日本のIT文化", icon: "sakura", ready: false, desc: "Văn hóa làm việc IT tại Nhật Bản." },
+    { id: "game", label: "ITゲーム", icon: "gamepad", ready: false, desc: "Trò chơi học thuật ngữ IT. Chưa có gameplay trong phiên bản này." },
+    { id: "ranking", label: "ランキング", icon: "trophy", ready: false, desc: "Xếp hạng dựa trên kết quả game đã được xác thực. Chưa có tính điểm trong phiên bản này." }
   ];
+
+  // Outline icons, Lucide-inspired (hand-drawn paths, 24x24 grid, stroke only). Shapes are [tag, attrs].
+  var SAKURA_PETALS = [0, 72, 144, 216, 288].map(function (deg) {
+    return ["path", { d: "M12 12C9 9 9 4 12 3c3 1 3 6 0 9z", transform: "rotate(" + deg + " 12 12)" }];
+  });
+  var ICON_SHAPES = {
+    book: [["path", { d: "M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" }], ["path", { d: "M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z" }]],
+    headphones: [["path", { d: "M3 14v-2a9 9 0 0 1 18 0v2" }], ["rect", { x: 3, y: 14, width: 4, height: 6, rx: 1 }], ["rect", { x: 17, y: 14, width: 4, height: 6, rx: 1 }]],
+    files: [["path", { d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" }], ["path", { d: "M14 2v6h6" }], ["path", { d: "M8 13h8M8 17h8" }]],
+    sakura: SAKURA_PETALS.concat([["circle", { cx: 12, cy: 12, r: 1.5 }]]),
+    gamepad: [["rect", { x: 2, y: 7, width: 20, height: 12, rx: 4 }], ["path", { d: "M6 11v4M4 13h4M15 12h2M16.5 10.5v3" }]],
+    trophy: [["path", { d: "M8 21h8M12 17v4" }], ["path", { d: "M7 4h10v5a5 5 0 0 1-10 0z" }], ["path", { d: "M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" }]],
+    heart: [["path", { d: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" }]],
+    user: [["circle", { cx: 12, cy: 8, r: 4 }], ["path", { d: "M4 21c0-4 3.6-7 8-7s8 3 8 7" }]]
+  };
+  function Icon(props) {
+    var shapes = ICON_SHAPES[props.name] || [];
+    var cls = "ico" + (props.cls ? " " + props.cls : "");
+    return h("svg", { className: cls, viewBox: "0 0 24 24", width: 22, height: 22, fill: "none", stroke: "currentColor",
+      strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", focusable: "false" },
+      shapes.map(function (s, i) { return h(s[0], Object.assign({ key: i }, s[1])); }));
+  }
   var ROUTES = ["home", "login", "signup", "forgot", "reset", "terms", "privacy", "admin", "admin-add", "admin-edit",
     "profile-setup", "my-profile", "my-learning"].concat(MODULES.map(function (m) { return m.id; }));
 
@@ -309,7 +332,7 @@
     return h("div", { className: "wrap" },
       h("div", { className: "page-head" },
         h("p", { className: "eyebrow" }, "Module 01"),
-        h("h2", null, "IT Vocabulary"),
+        h("h2", null, "IT語彙"),
         h("p", { className: "muted" }, "Từ vựng tiếng Nhật thường gặp trong công việc IT, kèm mẫu câu, ví dụ và từ liên quan.")),
       h("div", { className: "toolbar" },
         h("label", { className: "search" },
@@ -363,7 +386,7 @@
         h("h1", null, "THE IT BRIDGE", h("br"), h("span", null, "Speak IT. Work Smart.")),
         h("p", { className: "lead" }, "Học tiếng Nhật qua thuật ngữ và tình huống công việc IT thực tế: từ họp dự án, review tài liệu đến xử lý sự cố."),
         h("div", { className: "hero-actions" },
-          h("button", { className: "btn primary", onClick: function () { props.go("vocabulary"); } }, "Bắt đầu với IT Vocabulary"),
+          h("button", { className: "btn primary", onClick: function () { props.go("vocabulary"); } }, "Bắt đầu với IT語彙"),
           h("span", { className: "hint" }, (dash || total) + " từ vựng · Miễn phí · Không cần đăng ký để học"))),
       !props.configured && h(Notice, { tone: "warn" }, "Chưa kết nối cơ sở dữ liệu. Cần điền SUPABASE_URL và SUPABASE_PUBLISHABLE_KEY trong js/config.js."),
       h("section", { className: "stats" },
@@ -392,7 +415,7 @@
         h("h2", null, mod.label),
         h("p", { className: "muted" }, mod.desc),
         h("p", { className: "muted small" }, "Module này sẽ được phát triển trong các phiên bản tiếp theo."),
-        h("button", { className: "btn primary", onClick: function () { props.go("vocabulary"); } }, "Học IT Goi trước")));
+        h("button", { className: "btn primary", onClick: function () { props.go("vocabulary"); } }, "Học IT語彙 trước")));
   }
 
   /* ---------- Auth pages ---------- */
@@ -808,7 +831,7 @@
     var S = window.ITB_SITE.brand;
     var fS = useState(false), failed = fS[0], setFailed = fS[1];
     var cls = "brand-img" + (props.className ? " " + props.className : "");
-    if (failed) return h("span", { className: "logo-fallback" + (props.className ? " " + props.className : "") }, S.name);
+    if (failed) return props.hideFallback ? null : h("span", { className: "logo-fallback" + (props.className ? " " + props.className : "") }, S.name);
     return h("img", {
       className: cls, src: S.logo, alt: props.alt === undefined ? S.logoAlt : props.alt,
       loading: props.eager ? "eager" : "lazy", decoding: "async",
@@ -1118,26 +1141,34 @@
       accountArea = h(ITB_ACCOUNT.AccountDropdown, { profile: profile, avatars: avatars, isAdmin: isAdmin, go: go, onLogout: logout });
     } else if (!session) {
       accountArea = [
-        h("button", { key: "login", className: "navbtn" + (view === "login" ? " active" : ""), onClick: function () { go("login"); } }, "Đăng nhập"),
+        h("button", { key: "login", className: "navbtn account-btn" + (view === "login" ? " active" : ""), onClick: function () { go("login"); } },
+          h(Icon, { name: "user" }), h("span", null, "ログイン")),
         h("button", { key: "signup", className: "navbtn" + (view === "signup" ? " active" : ""), onClick: function () { go("signup"); } }, "Đăng ký")
       ];
     }
 
+    // V0.3.3.2 header: row 1 = brand (logo, name, slogan) and account controls; row 2 = six module items.
+    // "Coming Soon" text is no longer shown in the header (UI-004); the module pages keep their own notice.
     return h(React.Fragment, null,
       h("header", { className: "top" },
-        h("div", { className: "wrap" },
+        h("div", { className: "wrap hdr-row1" },
           h("button", { className: "brand", onClick: function () { go("home"); }, "aria-label": "THE IT BRIDGE — trang chủ" },
-            h(BrandLogo, { className: "header-logo", eager: true, alt: "" })),
+            h(BrandLogo, { className: "header-logo", eager: true, alt: "", hideFallback: true }),
+            h("span", { className: "brand-text" },
+              h("span", { className: "brand-name" }, "THE IT BRIDGE"),
+              h("span", { className: "tagline" }, "Speak IT. Work Smart."))),
+          h("div", { className: "hdr-actions" },
+            h("button", { className: "support-btn", onClick: function () { setSupportOpen(true); } },
+              h(Icon, { name: "heart", cls: "ico-heart" }), h("span", null, "Support Us")),
+            accountArea)),
+        h("div", { className: "wrap hdr-row2" },
           h("nav", { className: "menu", "aria-label": "Điều hướng chính" },
             MODULES.map(function (m) {
               return h("button", {
                 key: m.id, className: "navbtn" + (view === m.id ? " active" : ""),
                 onClick: function () { go(m.id); }, "aria-current": view === m.id ? "page" : undefined
-              }, m.label, !m.ready && h("span", { className: "soon", title: "Coming Soon" }, "Coming Soon"));
-            }),
-            h("button", { className: "navbtn support-btn", onClick: function () { setSupportOpen(true); } }, "❤️ Support Us"),
-            h("span", { className: "nav-sep", "aria-hidden": "true" }),
-            accountArea))),
+              }, h(Icon, { name: m.icon, cls: m.icon === "sakura" ? "ico-sakura" : "" }), h("span", { className: "navlabel" }, m.label));
+            })))),
       h("main", null,
         logoutNote && h(Notice, { tone: "info" }, logoutNote),
         syncNote && h(Notice, { tone: "error" }, syncNote),

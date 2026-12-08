@@ -61,8 +61,8 @@ Kiểm thử bố cục trên điện thoại và PC, mở liên kết mạng x�
 | KI-33 | M | 24 avatar là hình SVG sinh bằng `scripts/generate-avatars.mjs`, vẽ từ hình học cơ bản. Tính gốc và chất lượng nghệ thuật chưa được người duyệt. | Nghệ sĩ hoặc người phụ trách thương hiệu xem lại; thay file cùng tên nếu cần. |
 | KI-34 | M | Tiến độ và yêu thích được tải khi đăng nhập và khi tải lại trang. Không có đồng bộ thời gian thực giữa các thiết bị. | Chấp nhận cho V0.3.3.1, hoặc thêm làm mới khi lấy lại focus trong phiên sau. |
 | KI-35 | M | Ghi tiến độ từ UI không có test tự động (chỉ kiểm tra tải và các ràng buộc DB). Nhãn UI "Chưa học / Đang học / Đã thuộc" khác tên trạng thái DB (NOT_STARTED / LEARNING / LEARNED). | Thêm test ghi tiến độ; quyết định có đổi nhãn UI hay không. |
-| KI-36 | L | Bảng header có tên tiếng Nhật (IT語彙, ITポッドキャスト…) nhưng giao diện chỉ hiển thị tên tiếng Anh. | Quyết định có hiển thị tên Nhật bên cạnh không. |
-| KI-37 | L | Slogan "Speak IT. Work Smart." chỉ có trong footer, chưa có ở header. | Bổ sung vào header nếu yêu cầu bắt buộc. |
+| KI-36 | L | [Đã xử lý trong V0.3.3.2] Bảng header có tên tiếng Nhật (IT語彙, ITポッドキャスト…) nhưng giao diện chỉ hiển thị tên tiếng Anh. | Quyết định có hiển thị tên Nhật bên cạnh không. |
+| KI-37 | L | [Đã xử lý trong V0.3.3.2] Slogan "Speak IT. Work Smart." chỉ có trong footer, chưa có ở header. | Bổ sung vào header nếu yêu cầu bắt buộc. |
 | KI-38 | M | Bố cục điện thoại, máy tính bảng và máy tính chưa được kiểm tra trên thiết bị hoặc trình duyệt thật. | TC-RESP-M01 đến M03 (thủ công). |
 | KI-39 | M | Email xác nhận, email đặt lại mật khẩu và email đổi mật khẩu phụ thuộc cấu hình Supabase Auth và redirect URL. | Cấu hình theo AUTH_SETUP.md; TC-AUTH-M01. |
 | KI-40 | L | Thiết kế: người đã đăng nhập nhưng chưa hoàn thiện hồ sơ bị chuyển đến Profile Setup cả khi mở trang từ vựng công khai. Khách không bị ảnh hưởng. | Xác nhận với Project Owner. |
@@ -73,4 +73,8 @@ Kiểm thử bố cục trên điện thoại và PC, mở liên kết mạng x�
 | KI-45 | L | "Mã thành viên" hiển thị toàn bộ UUID của người dùng (chỉ họ thấy). | Cân nhắc mã hiển thị ngắn; không đảm bảo duy nhất nếu chỉ cắt UUID. |
 | KI-46 | M | Màn hình ADMIN (danh sách, sửa, thêm) được kiểm thử bằng jsdom với mock và các RPC đã có test PGlite. Chưa thao tác thật trên DEV. | TC-M-06 đến TC-M-08 trên DEV. |
 | KI-47 | L | Một số thành phần trong yêu cầu mục 13 (VocabularyDetail, FavoriteButton, LoadingState, ErrorState) chưa được tách thành file riêng; chúng nằm trong các component hiện có. | Tách khi cần tái sử dụng. |
-
+| KI-48 | M | Logo chính thức `public/assets/brand/logo.webp` vẫn thiếu (logo_culture_v3.webp chưa được cung cấp). Header và footer dùng tên chữ "THE IT BRIDGE" thay logo. Không tạo logo thay thế. | Đặt file logo đúng đường dẫn, chạy lại `npm test` để `test_assets` kiểm tra BUG-005. |
+| KI-49 | M | Độ tương phản của Primary Blue #0284C7 trên nền trắng khoảng 4.1:1, chưa đạt 4.5:1 của WCAG AA cho chữ thường (đạt cho chữ đậm, chữ lớn). Nút chính dùng màu này. | Chủ dự án quyết định: giữ màu theo bảng token, hoặc dùng #0369A1 (`--primary-dark`) cho chữ nhỏ. |
+| KI-50 | L | Header trên điện thoại (≤720px) cao khoảng 250px vì hai hàng và slogan. Chưa tối ưu. | Xem lại sau khi có logo thật; có thể thu gọn slogan trên màn hình nhỏ. |
+| KI-51 | M | Kiểm tra bố cục trong V0.3.3.2 dùng Google Chrome headless với React cục bộ (CDN không truy cập được từ môi trường). Chưa kiểm tra trên thiết bị thật, chưa kiểm tra Safari/Firefox. Font Noto Sans JP chưa được tải từ web, nên chữ Nhật dùng font hệ thống. | Kiểm tra thủ công trên thiết bị thật theo TC-RESP-M01..M03; quyết định có tải Noto Sans JP hay không. |
+| KI-52 | L | Các màn hình khác (Login, Profile, Admin, Support Us modal, Coming Soon) chỉ được kế thừa bảng màu qua biến CSS, chưa được rà soát từng màn hình bằng mắt. | Rà soát thủ công và ghi kết quả vào TEST_RESULTS.md. |

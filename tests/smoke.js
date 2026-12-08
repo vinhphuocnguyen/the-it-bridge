@@ -60,11 +60,32 @@ const M = path.join(ROOT, "supabase/migrations") + path.sep;
   ok("no config notice when configured", !w.document.querySelector(".notice.warn"));
 
   // B. Vocabulary from DB
-  [...w.document.querySelectorAll(".navbtn")].find(b => b.textContent.startsWith("IT Goi")).click(); await tick();
+  [...w.document.querySelectorAll(".navbtn")].find(b => b.textContent.startsWith("IT語彙")).click(); await tick();
   ok("vocabulary renders 10 cards from DB", w.document.querySelectorAll(".word").length === 10, w.document.querySelectorAll(".word").length);
   [...w.document.querySelectorAll(".rel-head")][0].click(); await tick();
   ok("related section expands", w.document.querySelectorAll(".rel-syn .rel-item").length === 3);
-  ok("nav shows Đăng nhập/Đăng ký when logged out", [...w.document.querySelectorAll(".navbtn")].some(b => b.textContent === "Đăng nhập") && ![...w.document.querySelectorAll(".navbtn")].some(b => b.textContent === "Quản trị"));
+  ok("nav shows ログイン/Đăng ký when logged out", [...w.document.querySelectorAll(".navbtn")].some(b => b.textContent.trim() === "ログイン") && ![...w.document.querySelectorAll(".navbtn")].some(b => b.textContent === "Quản trị"));
+  // C2. V0.3.3.2 header and Japanese Light UI (UI-001..UI-007)
+  {
+    const navBtns = [...w.document.querySelectorAll("nav.menu > button.navbtn")];
+    const navTexts = navBtns.map(b => b.textContent.trim());
+    ok("V0.3.3.2 UI-001 six Japanese nav labels in order", JSON.stringify(navTexts) === JSON.stringify(["IT語彙", "ITポッドキャスト", "IT資料", "日本のIT文化", "ITゲーム", "ランキング"]), JSON.stringify(navTexts));
+    ok("V0.3.3.2 UI-007 each nav item has an outline SVG icon", navBtns.length === 6 && navBtns.every(b => !!b.querySelector("svg.ico")));
+    ok("V0.3.3.2 Sakura accent on the culture icon", !!w.document.querySelector("nav.menu .ico-sakura"));
+    ok("V0.3.3.2 UI-004 no Coming Soon badge in header", !/Coming Soon/.test(w.document.querySelector("header").textContent));
+    ok("V0.3.3.2 Romaji labels removed from header", !navTexts.some(t => /^IT (Goi|Podcast|Shiryou|Culture|Game)|^IT Ranking/.test(t)));
+    const brandTxt = (w.document.querySelector("header .brand") || {}).textContent || "";
+    ok("V0.3.3.2 UI-005 brand name and slogan shown", /THE IT BRIDGE/.test(brandTxt) && /Speak IT\. Work Smart\./.test(brandTxt), brandTxt);
+    const sup = w.document.querySelector("header .support-btn");
+    ok("V0.3.3.2 UI-002 Support Us has heart SVG and no emoji", !!sup && !!sup.querySelector("svg.ico-heart") && !/❤/.test(sup.textContent) && /Support Us/.test(sup.textContent));
+    ok("V0.3.3.2 Admin Portal not a header nav item", !navTexts.some(t => /Quản trị|Admin/i.test(t)));
+    ok("V0.3.3.2 guest header uses ログイン with user icon", [...w.document.querySelectorAll("header .navbtn")].some(b => b.textContent.trim() === "ログイン" && !!b.querySelector("svg")));
+    const css = fs.readFileSync(path.join(ROOT, "public/css/styles.css"), "utf8");
+    const tokens = { "--primary": "#0284C7", "--light-blue": "#E0F2FE", "--sakura": "#F4A6B7", "--sakura-bg": "#FFF1F4", "--washi": "#FAF9F6", "--surface": "#FFFFFF", "--text": "#172B4D", "--text-2": "#64748B", "--border": "#E2E8F0", "--gold": "#D4AF37" };
+    const missing = Object.keys(tokens).filter(k => !new RegExp(k.replace(/-/g, "\\-") + ":" + tokens[k], "i").test(css));
+    ok("V0.3.3.2 theme: all 10 design tokens declared in :root", missing.length === 0, "missing=" + missing.join(","));
+    ok("V0.3.3.2 header background is white, not navy", /header\.top\{background:var\(--surface\)/.test(css) && !/header\.top\{background:var\(--navy\)/.test(css));
+  }
 
   // C. Admin guard for logged-out visitor (direct URL)
   w = await render(true, "#admin"); await tick();
@@ -80,7 +101,7 @@ const M = path.join(ROOT, "supabase/migrations") + path.sep;
   // E. Not configured: clear message, no crash
   w = await render(false, "#home"); await tick();
   ok("not-configured notice on home", !!w.document.querySelector(".notice.warn"));
-  [...w.document.querySelectorAll(".navbtn")].find(b => b.textContent.startsWith("IT Goi")).click(); await tick();
+  [...w.document.querySelectorAll(".navbtn")].find(b => b.textContent.startsWith("IT語彙")).click(); await tick();
   ok("not-configured vocabulary shows error + retry", !!w.document.querySelector(".notice.error") && /Thử lại/.test(w.document.querySelector(".notice.error").textContent));
 
   // F. Support Us (FR-012): header + footer, modal on click, closes by button and Escape, no auto popup
@@ -98,7 +119,7 @@ const M = path.join(ROOT, "supabase/migrations") + path.sep;
   supportBtns[1].click(); await tick();
   w.document.querySelector(".modal-overlay").click(); await tick();
   ok("modal closes on overlay click", !w.document.querySelector(".modal-overlay"));
-  ok("learning still works without donating (AC-023): Vocabulary lists words", (() => { [...w.document.querySelectorAll(".navbtn")].find(b => b.textContent.startsWith("IT Goi")).click(); return true; })());
+  ok("learning still works without donating (AC-023): Vocabulary lists words", (() => { [...w.document.querySelectorAll(".navbtn")].find(b => b.textContent.startsWith("IT語彙")).click(); return true; })());
   await tick();
   ok("vocabulary cards visible after Support Us use", w.document.querySelectorAll(".word").length === 10, w.document.querySelectorAll(".word").length);
 

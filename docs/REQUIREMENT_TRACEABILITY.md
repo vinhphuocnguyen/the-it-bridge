@@ -204,3 +204,17 @@ Covers sections 1–20 of the V0.3.3 requirements and BUG-001 to BUG-007 from th
 | BUG-005 | Official logo at public/assets/brand/logo.webp; verify in header, footer, login, register, profile setup, favicon; ZIP contains it | NOT IMPLEMENTED | `public/assets/brand/` empty | none | test_assets (BLOCKED) | BLOCKED: file missing | Upload `logo_culture_v3.webp` (KI-20) |
 | BUG-006 | ERD, data dictionary, SQL drafts for podcast, shiryou, culture, game, question bank, sessions, results, scoring, rank levels, rank points, leaderboard, achievements, statistics; no execution | FUTURE DESIGN ONLY | supabase/future/0101–0104; DATABASE_DESIGN.md; DATA_DICTIONARY.md | drafts only | test_future_drafts (20); test_docs_sync (4) | PASS (drafts on scratch DB) | Drafts need review before V0.4 (KI-42) |
 | BUG-007 | Traceability for sections 1–20 and BUG-001–007 with status, file, DB impact, test, result, issues | IMPLEMENTED | this file | none | review of this file | Covers all sections | Manual rows NOT RUN (see TEST_RESULTS) |
+
+## V0.3.3.2 – Header redesign and Japanese Light UI
+
+| ID | Requirement | Status | Source | DB impact | Test | Actual result | Remaining issues |
+|---|---|---|---|---|---|---|---|
+| UI-001 | Header nav uses Japanese labels (IT語彙, ITポッドキャスト, IT資料, 日本のIT文化, ITゲーム, ランキング) | IMPLEMENTED | docs/UI spec §2–3 | none | smoke V0.3.3.2 UI-001; test_account_ui H-02 | PASS | — |
+| UI-002 | Support Us fully visible (heart icon, no clipping) | IMPLEMENTED | spec §2–3 | none | smoke UI-002; viewport check 320–1440px | PASS (headless Chrome, React local); Support Us 134px wide at every width | KI-51 |
+| UI-003 | Two-row header, aligned, no overlap | IMPLEMENTED | spec §3 | none | viewport check (no overflow at 320, 375, 390, 768, 1024, 1280, 1440) | PASS (headless) | KI-50, KI-51 |
+| UI-004 | Coming Soon badges removed from header; pages kept | IMPLEMENTED | spec §3 | none | test_account_ui H-03; smoke UI-004 | PASS | — |
+| UI-005 | Brand slogan "Speak IT. Work Smart." shown | IMPLEMENTED | spec §3 | none | smoke UI-005 | PASS | — |
+| UI-006 | Dark navy theme replaced by light tokens | IMPLEMENTED (header, footer, buttons, hero, tags) | spec §4 | none | smoke token check; test_footer F-14 | PASS for token values; visual review of other screens NOT RUN | KI-49, KI-52 |
+| UI-007 | Consistent outline SVG icons for nav items | IMPLEMENTED | spec §3 | none | smoke UI-007, Sakura accent check | PASS | — |
+| BRAND-LOGO | Official logo 64px, `public/assets/brand/logo.webp` | BLOCKED | spec §3 | none | test_assets | BLOCKED (file missing) | KI-48 |
+

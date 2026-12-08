@@ -131,7 +131,7 @@ const INCOMPLETE = { id: UID, role: "USER", nickname: null, avatar_id: null, pro
 const ADMIN = Object.assign({}, COMPLETE, { role: "ADMIN" });
 
 // Header navigation = the module buttons only (Support Us and account buttons are separate).
-const MODULE_LABELS = ["IT Goi", "IT Podcast", "IT Shiryou", "IT Culture", "IT Game", "IT Ranking"];
+const MODULE_LABELS = ["IT語彙", "ITポッドキャスト", "IT資料", "日本のIT文化", "ITゲーム", "ランキング"];
 function navLabels(doc) {
   return [...doc.querySelectorAll("nav.menu > button.navbtn")]
     .map(b => b.textContent.replace(/Coming Soon$/, "").trim())
@@ -186,11 +186,11 @@ function setInput(w, el, value) {
   let t = await boot({ hash: "#home" });
   ok("H-01 header has exactly six navigation items", navLabels(t.doc).length === 6, JSON.stringify(navLabels(t.doc)));
   ok("H-02 header labels in required order",
-    JSON.stringify(navLabels(t.doc)) === JSON.stringify(["IT Goi", "IT Podcast", "IT Shiryou", "IT Culture", "IT Game", "IT Ranking"]), JSON.stringify(navLabels(t.doc)));
+    JSON.stringify(navLabels(t.doc)) === JSON.stringify(["IT語彙", "ITポッドキャスト", "IT資料", "日本のIT文化", "ITゲーム", "ランキング"]), JSON.stringify(navLabels(t.doc)));
   const soon = [...t.doc.querySelectorAll("nav.menu > button.navbtn")].filter(b => /Coming Soon/.test(b.textContent) && MODULE_LABELS.some(m => b.textContent.indexOf(m) === 0)).length;
-  ok("H-03 only IT Goi is active; five others show Coming Soon", soon === 5, "soon=" + soon);
-  ok("H-04 Support Us kept in header", !!byText(t.doc, "header .navbtn", "Support Us"));
-  ok("H-05 guest sees Login and Register", !!byText(t.doc, "header", "Đăng nhập") && !!byText(t.doc, "header", "Đăng ký"));
+  ok("H-03 V0.3.3.2: no Coming Soon badge in header (UI-004)", soon === 0, "soon=" + soon);
+  ok("H-04 Support Us kept in header", !!byText(t.doc, "header .support-btn", "Support Us"));
+  ok("H-05 guest sees ログイン and Đăng ký", !!byText(t.doc, "header", "ログイン") && !!byText(t.doc, "header", "Đăng ký"));
   ok("H-06 guest has no account dropdown", !t.doc.querySelector(".account-menu"));
   ok("H-07 Admin Portal is not a top-level header button", !byText(t.doc, "nav.menu > button", "Quản trị"));
   ok("H-08 guest made no profile, favourite or progress request",
@@ -224,7 +224,7 @@ function setInput(w, el, value) {
   // ---------- complete member: dropdown, guard, sync ----------
   t = await boot({ hash: "#home", session: SESSION, profile: COMPLETE, favorites: [{ user_id: UID, vocabulary_id: WORDS[0].dbId }],
     progress: [{ user_id: UID, vocabulary_id: WORDS[1].dbId, status: "LEARNED" }] });
-  ok("M-01 complete member: no Login/Register buttons", !byText(t.doc, "header", "Đăng nhập"));
+  ok("M-01 complete member: no Login/Register buttons", !byText(t.doc, "header", "ログイン") && !byText(t.doc, "header", "Đăng ký"));
   clickEl(t.doc.querySelector(".avatar-btn")); await tick();
   const items = [...t.doc.querySelectorAll(".account-dropdown [role=menuitem]")].map(b => b.textContent.trim());
   ok("M-02 member dropdown: My Profile, My Learning, Logout (no admin)",

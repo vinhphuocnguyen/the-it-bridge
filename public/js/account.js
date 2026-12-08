@@ -258,7 +258,7 @@
       h("h2", null, "Học tập của tôi"),
       h("p", { className: "muted small" }, "Trạng thái do bạn tự ghi nhận. Không tạo điểm xếp hạng."),
       list("Đang học", learning), list("Đã thuộc", learned), list("Yêu thích", favWords),
-      h("button", { className: "btn primary", type: "button", onClick: function () { props.go("vocabulary"); } }, "Mở IT Goi"));
+      h("button", { className: "btn primary", type: "button", onClick: function () { props.go("vocabulary"); } }, "Mở IT語彙"));
   }
 
   window.ITB_ACCOUNT = {
