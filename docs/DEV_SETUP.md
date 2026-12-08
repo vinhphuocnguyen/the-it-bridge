@@ -1,4 +1,4 @@
-# DEV Setup Guide (THE IT BRIDGE V0.3.2)
+# DEV Setup Guide (THE IT BRIDGE V0.3.3.1)
 
 Mục tiêu: có một project Supabase **DEV** riêng, chạy 3 migration, tạo tài khoản ADMIN, và chạy site local.
 Không dùng project PROD để thử nghiệm. Xem [PROD_DEPLOY.md](PROD_DEPLOY.md) cho môi trường PROD.
@@ -16,6 +16,7 @@ Mở **SQL Editor → New query**, dán nội dung từng file rồi bấm Run. 
 | 1 | `supabase/migrations/0001_v03_schema.sql` | Bảng, trigger, RLS, grant, RLS helper `is_admin()`. |
 | 2 | `supabase/migrations/0002_seed_v02.sql` | Đưa 10 từ V0.2. Chạy lại không ghi đè dữ liệu đã sửa. |
 | 3 | `supabase/migrations/0003_admin_write.sql` | RPC ghi dữ liệu cho ADMIN. |
+| 4 | `supabase/migrations/0004_v0331_membership.sql` | Avatar, hồ sơ (nickname, avatar), tiến độ học, yêu thích. Không xóa dữ liệu. Xem `docs/MIGRATION_GUIDE.md`. |
 
 Kiểm tra sau khi chạy (SQL Editor):
 

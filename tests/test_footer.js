@@ -29,7 +29,7 @@ async function render({ hash = "#home", configured = true, session = null, role 
   w.eval(fs.readFileSync(path.join(__dirname, "node_modules/react-dom/umd/react-dom.production.min.js"), "utf8"));
   w.supabase = mockSupabase(session, role);
   w.eval(cfg);
-  for (const f of ["public/js/utils.js", "public/js/api.js", "public/js/site-config.js", "public/js/legal.js"]) w.eval(read(f));
+  for (const f of ["public/js/utils.js", "public/js/api.js", "public/js/site-config.js", "public/js/legal.js", "public/js/account.js"]) w.eval(read(f));
   if (siteOverride) w.eval(siteOverride);
   w.eval(read("public/js/app.js"));
   await new Promise(r => setTimeout(r, 80));

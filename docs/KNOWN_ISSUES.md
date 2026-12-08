@@ -40,10 +40,37 @@ Mức độ: **H** cao (ảnh hưởng đến nghiệm thu hoặc dữ liệu), 
 | KI-21 | L | Ảnh tham chiếu thiết kế không được cung cấp. Thiết kế bám theo mô tả bằng chữ. | Gửi ảnh tham chiếu nếu cần đối chiếu. |
 | KI-22 | H | Nội dung Điều khoản và Chính sách **chưa được rà soát pháp lý**. Còn mục `[CHƯA XÁC ĐỊNH]` (giấy phép nội dung, luật áp dụng, nơi lưu trữ, thời gian lưu, cơ quan/kênh yêu cầu, banner cookie cho font và thư viện bên thứ ba). | Rà soát, điền các mục còn lại, rồi đặt `legal.reviewed = true` trong `site-config.js` để bỏ banner Bản nháp. |
 | KI-23 | L | Màu cyan #00BFF3 trên nền trắng có độ tương phản thấp. | Chỉ dùng cyan cho viền focus và điểm nhấn trên nền navy. |
-| KI-24 | M | Ứng dụng chưa có màn hình thiết lập hồ sơ và màn hình tải. Logo chưa được gắn ở hai nơi này. | Đưa vào phạm vi khi có yêu cầu màn hình đó. |
+| KI-24 | M | ~~Ứng dụng chưa có màn hình thiết lập hồ sơ và màn hình tải. Logo chưa được gắn ở hai nơi này.~~ **Đã xử lý trong V0.3.3.1:** có Profile Setup và My Profile (`account.js`). Logo trên màn hình Profile Setup vẫn chưa thêm, vì phụ thuộc file logo (KI-20). | Thêm logo khi có file. |
 | KI-25 | L | Biểu tượng Facebook và TikTok lấy từ Simple Icons (CC0 v16.40.0), không phải bộ nhận diện chính thức của nền tảng. | Thay bằng bộ chính thức nếu có yêu cầu. |
 | KI-26 | L | Logo chưa khai báo width/height, có nguy cơ dịch chuyển bố cục (CLS). | Khai báo kích thước thật sau khi có file logo. |
 | KI-27 | L | Favicon trả 404 cho đến khi tải logo lên (xem KI-20). | Tự hết khi có file. |
 | KI-28 | L | YouTube và Contact Us đã cấu hình nhưng ẩn. Không hiển thị email, SĐT hay thông tin công ty khi chưa xác minh. | Điền URL https hợp lệ và bật `enabled` trong `site-config.js` khi có thông tin. |
 
 Kiểm thử bố cục trên điện thoại và PC, mở liên kết mạng xã hội thật, và hiển thị logo thật đều **chưa chạy** (xem TEST_CASES.md, TC-FT-M01 đến M03, TC-LG-M01 đến M02).
+
+---
+
+## V0.3.3.1 — membership, navigation, database foundation
+
+| ID | Mức | Vấn đề | Việc cần làm |
+|---|---|---|---|
+| KI-29 | M | Rollback `0004_down.sql` xóa dữ liệu tiến độ, yêu thích, avatar và các cột hồ sơ. Đã kiểm tra trên PGlite, chưa diễn tập trên DEV. | Xuất dữ liệu (ROLLBACK_GUIDE bước 2), diễn tập trên DEV trước khi dùng. |
+| KI-30 | H | **Toàn bộ kiểm chứng DB là trên PGlite (Postgres WASM), không phải Supabase.** Auth, PostgREST, JWT, RLS thật, quyền cột thật và email chưa được kiểm chứng. UI được kiểm thử bằng jsdom với mock không thực thi RLS. | Chạy 0004 trên DEV và thực hiện TC-MIG-M01, TC-ONB-M01, TC-SYNC-M01. Ghi kết quả thật vào TEST_RESULTS. |
+| KI-31 | M | Không có môi trường STG. Chưa có lần chạy nào trên DEV hay PROD trong phiên này. | Tạo STG hoặc quyết định bỏ qua; ghi quyết định vào đây. |
+| KI-32 | H | **Push lên GitHub bị chặn**: GitHub chưa được liên kết với tài khoản Claude, proxy từ chối ghi vào repo. `gh` báo `GH_TOKEN` không hợp lệ trong môi trường này. Commit đã có cục bộ trên `feature/v0.3.3.1`. | Liên kết GitHub trong claude.ai Settings → Connectors (hoặc cung cấp token hợp lệ cho `gh` trên máy có VS Code), rồi chạy `git push -u origin feature/v0.3.3.1`. |
+| KI-33 | M | 24 avatar là hình SVG sinh bằng `scripts/generate-avatars.mjs`, vẽ từ hình học cơ bản. Tính gốc và chất lượng nghệ thuật chưa được người duyệt. | Nghệ sĩ hoặc người phụ trách thương hiệu xem lại; thay file cùng tên nếu cần. |
+| KI-34 | M | Tiến độ và yêu thích được tải khi đăng nhập và khi tải lại trang. Không có đồng bộ thời gian thực giữa các thiết bị. | Chấp nhận cho V0.3.3.1, hoặc thêm làm mới khi lấy lại focus trong phiên sau. |
+| KI-35 | M | Ghi tiến độ từ UI không có test tự động (chỉ kiểm tra tải và các ràng buộc DB). Nhãn UI "Chưa học / Đang học / Đã thuộc" khác tên trạng thái DB (NOT_STARTED / LEARNING / LEARNED). | Thêm test ghi tiến độ; quyết định có đổi nhãn UI hay không. |
+| KI-36 | L | Bảng header có tên tiếng Nhật (IT語彙, ITポッドキャスト…) nhưng giao diện chỉ hiển thị tên tiếng Anh. | Quyết định có hiển thị tên Nhật bên cạnh không. |
+| KI-37 | L | Slogan "Speak IT. Work Smart." chỉ có trong footer, chưa có ở header. | Bổ sung vào header nếu yêu cầu bắt buộc. |
+| KI-38 | M | Bố cục điện thoại, máy tính bảng và máy tính chưa được kiểm tra trên thiết bị hoặc trình duyệt thật. | TC-RESP-M01 đến M03 (thủ công). |
+| KI-39 | M | Email xác nhận, email đặt lại mật khẩu và email đổi mật khẩu phụ thuộc cấu hình Supabase Auth và redirect URL. | Cấu hình theo AUTH_SETUP.md; TC-AUTH-M01. |
+| KI-40 | L | Thiết kế: người đã đăng nhập nhưng chưa hoàn thiện hồ sơ bị chuyển đến Profile Setup cả khi mở trang từ vựng công khai. Khách không bị ảnh hưởng. | Xác nhận với Project Owner. |
+| KI-41 | L | Khi không tải được hồ sơ, các trang cần đăng nhập hiển thị lỗi và nút thử lại. Không có chế độ ngoại tuyến. | Chấp nhận. |
+| KI-42 | M | Bản nháp tương lai (`supabase/future/`) chưa được rà soát và chưa áp dụng. Chưa có RPC ADMIN để quản lý nội dung podcast, tài liệu, văn hóa. | Rà soát trước V0.4. |
+| KI-43 | M | Chưa có: điểm xếp hạng, giao diện đồng ý xếp hạng công khai, giao diện thành tích, hàm server tính điểm. Chỉ có bản nháp bảng và view. | Thuộc V0.5; không làm trong V0.3.3.1 theo yêu cầu. |
+| KI-44 | L | Định nghĩa "lượt truy cập duy nhất" (unique visitors) chưa được chốt cho analytics. | Quyết định phương pháp trước khi làm analytics. |
+| KI-45 | L | "Mã thành viên" hiển thị toàn bộ UUID của người dùng (chỉ họ thấy). | Cân nhắc mã hiển thị ngắn; không đảm bảo duy nhất nếu chỉ cắt UUID. |
+| KI-46 | M | Màn hình ADMIN (danh sách, sửa, thêm) được kiểm thử bằng jsdom với mock và các RPC đã có test PGlite. Chưa thao tác thật trên DEV. | TC-M-06 đến TC-M-08 trên DEV. |
+| KI-47 | L | Một số thành phần trong yêu cầu mục 13 (VocabularyDetail, FavoriteButton, LoadingState, ErrorState) chưa được tách thành file riêng; chúng nằm trong các component hiện có. | Tách khi cần tái sử dụng. |
+

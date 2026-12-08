@@ -81,3 +81,48 @@
 ### Không thay đổi
 - Dữ liệu từ vựng, schema, RPC, RLS, Support Us (AC-019 đến AC-024).
 - Production V0.2 không bị ảnh hưởng.
+
+---
+
+## V0.3.3.1 DEV — membership, navigation, database foundation
+
+Branch `feature/v0.3.3.1`. Based on the V0.3.3 source. `main` is not changed. Not deployed. Migration 0004 not run on any remote database.
+
+### Database (BUG-003, BUG-004)
+- `0004_v0331_membership.sql` (additive): `avatars` (24 rows), `profiles.nickname`, `profiles.avatar_id`, `profiles.profile_completed_at` with constraints, `user_learning_progress`, `user_favorites`, RPC `save_profile`, helper `is_profile_complete()`, RLS and column grants.
+- `supabase/rollback/0004_down.sql` (manual, destructive for membership data).
+- `tests/test_membership.js` (59), `tests/test_rollback.js` (9).
+
+### Membership UI (BUG-001, BUG-002)
+- `public/js/account.js` (new): nickname rules, Profile Guard decision, Profile Setup, avatar picker, account dropdown, My Profile, My Learning.
+- `public/js/app.js`: header shows exactly six items (IT Goi active); Admin Portal moved into the account dropdown; guard routes; guest and member state kept separate; member favourites and progress synced through Supabase.
+- `public/js/api.js`: profile, avatar, favourite and progress functions.
+- `public/css/styles.css`: membership styles.
+- `public/index.html`: loads `account.js`.
+- `tests/test_account_ui.js` (66).
+
+### Assets (BUG-005)
+- `scripts/generate-avatars.mjs` and 24 SVG files in `public/assets/avatars/` (AV001–AV024).
+- Logo `public/assets/brand/logo.webp` **still missing**. Not generated. BLOCKED.
+
+### Future architecture (BUG-006)
+- `supabase/future/0101`–`0104` drafts and `README.md`. Not in `migrations/`. Validated on a scratch database only.
+- `tests/gen_docs.js` (with `tests/lib/schema_docs.js`) generates `docs/RLS_MATRIX.md` and `docs/DATA_DICTIONARY.md` from the catalog. `tests/test_docs_sync.js` keeps them current.
+- `tests/test_future_drafts.js` (20).
+
+### Documentation (BUG-007)
+- New: CLAUDE.md, REQUIREMENTS.md, REVIEW_FEEDBACK.md, DATABASE_DESIGN.md, RLS_MATRIX.md, DATA_DICTIONARY.md, ROADMAP.md, MIGRATION_GUIDE.md, ROLLBACK_GUIDE.md.
+- Updated: REQUIREMENT_TRACEABILITY.md (sections 1–20 and BUG-001 to 007), TEST_CASES.md, TEST_RESULTS.md, KNOWN_ISSUES.md (KI-24 resolved; KI-29 to KI-47 added), README.md, DEV_SETUP.md, PROD_DEPLOY.md.
+- `CHANGE_LOG.md` renamed to `CHANGELOG.md`.
+
+### Tests
+- `npm test` runs all suites. `test_assets` reports the logo as BLOCKED, not PASS.
+- `smoke.js`: header label updated from "IT Vocabulary" to "IT Goi".
+- `test_footer.js`: now loads `account.js`.
+
+### Defects found and fixed during this work
+- Profile race: a signed-in user's profile was briefly "ready with no profile", so a completed member could be sent to Profile Setup. Fixed: session without its own profile is "loading" (test B-03).
+- Mock fixtures were shared between tests and mutated (test-only, fixed).
+
+### Not changed
+- Migrations 0001–0003. Vocabulary rows. Production V0.2 on `main`.

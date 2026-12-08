@@ -138,3 +138,43 @@ Ký hiệu trạng thái:
 | TC-FT-M03 | Bố cục footer: PC hai cột, tablet, điện thoại một cột, không tràn ngang | MANUAL-NOT-RUN |
 | TC-LG-M01 | Logo chính thức hiển thị ở header, footer, đăng nhập, đăng ký, favicon (cần file logo) | MANUAL-NOT-RUN |
 | TC-LG-M02 | Logo không méo ở mọi kích thước màn hình | MANUAL-NOT-RUN |
+
+---
+
+## V0.3.3.1 — test cases
+
+Automated checks are in `tests/`. Their IDs are the check labels printed by each suite (for example `V-01`, `G-09`, `P-05`, `M-08`, `MP-04`, `B-03`, `F-16`). Results are in TEST_RESULTS.md.
+
+### Automated (executed in this workspace)
+| Suite | Scope | Checks |
+|---|---|---|
+| `test_membership.js` | 0004 on PGlite: avatars, profile constraints, `save_profile`, cross-user, progress and favourites RLS, cascades, no rank tables | 59 |
+| `test_rollback.js` | Rollback 0004 keeps vocabulary, categories, profiles, admin RPCs; idempotent | 9 |
+| `test_future_drafts.js` | Drafts 0101–0104 apply to a scratch DB; RLS on; no client writes to points or answers; leaderboard columns | 20 |
+| `test_docs_sync.js` | RLS_MATRIX.md and DATA_DICTIONARY.md match the live catalog | 4 |
+| `test_assets.js` | 24 avatars; catalogue match; XML; JavaScript syntax; script order; credential scan; logo (BLOCKED) | 10 + 1 BLOCKED |
+| `test_account_ui.js` | Header six items; guest; onboarding; Profile Guard; dropdown; My Profile; My Learning; favourites and progress sync; guest storage separation; direct URL bypass; profile load error | 66 |
+| `test_footer.js` | Footer on all routes and roles; links; Support Us; legal pages; logo fallback | 63 |
+| `smoke.js` | Vocabulary cards, related words, nav login/signup, admin guard, Support Us modal, not-configured state | 20 |
+| Existing suites | `test_db`, `test_privileges`, `test_rpc`, `test_admin_write`, `test_seed_idempotent`, `test_roundtrip`, `test_search_parity`, `test_api_paging` | 36 + 28 + 11 + 23 + 11 + 1 + 28 + 17 |
+
+### Manual (not executed)
+| ID | Case | Status |
+|---|---|---|
+| TC-MIG-M01 | Run `0004_v0331_membership.sql` on DEV Supabase; run the checks in MIGRATION_GUIDE.md step 3 | NOT RUN |
+| TC-ONB-M01 | On DEV: existing account without nickname lands on Profile Setup; save; reload lands on Home | NOT RUN |
+| TC-ONB-M02 | On DEV: new account registers, confirms email (if enabled), then completes Profile Setup | NOT RUN |
+| TC-PROF-M01 | My Profile on phone and desktop: all fields shown, no email shown to other users | NOT RUN |
+| TC-PROF-M02 | Change avatar from My Profile: saved, shown in header after reload | NOT RUN |
+| TC-PROF-M03 | Change password: reset email received and link works | NOT RUN |
+| TC-SYNC-M01 | Favourite and mark a word on device A; sign in on device B; same state appears | NOT RUN |
+| TC-NAV-M01 | Header: six items, IT Goi active, Coming Soon pages open; logo returns Home (on a real browser) | NOT RUN |
+| TC-AUTH-M01 | Email confirmation and password reset emails arrive and links work on DEV | NOT RUN |
+| TC-RESP-M01 | Layout on a phone (360–430 px): header menu, avatar grid, profile pages | NOT RUN |
+| TC-RESP-M02 | Layout on a tablet (768–1024 px) | NOT RUN |
+| TC-RESP-M03 | Layout on a desktop (1280 px+) | NOT RUN |
+| TC-ROLL-M01 | Rollback on DEV after exporting learner data (ROLLBACK_GUIDE.md) | NOT RUN |
+| TC-LG-M01 | Logo shown in header, footer, login, register and favicon (needs logo file) | BLOCKED |
+| TC-LG-M02 | Logo not distorted at any width (needs logo file) | BLOCKED |
+| TC-FT-M01–M03 | Footer on real devices (from V0.3.3) | NOT RUN |
+| TC-M-01–M15 | DEV checks from V0.3.2 (see above) | NOT RUN |

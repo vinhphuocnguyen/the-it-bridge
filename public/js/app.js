@@ -4,19 +4,21 @@
   var useState = React.useState, useEffect = React.useEffect, useMemo = React.useMemo;
   var U = window.ITB_UTILS;
   var API = window.ITB_API;
+  var ITB_ACCOUNT = window.ITB_ACCOUNT;
   var PAGE_SIZE = U.PAGE_SIZE;
   var DECK_LIMIT = 500; // flashcard deck cap (V0.3.2), see docs/KNOWN_ISSUES.md
 
+  // Header navigation (V0.3.3.1, BUG-002): exactly six items. Only IT Goi is active.
   var MODULES = [
-    { id: "home", label: "Home", ready: true, desc: "Trang chủ và lộ trình học." },
-    { id: "vocabulary", label: "IT Vocabulary", ready: true, desc: "Từ vựng tiếng Nhật chuyên ngành CNTT, có ví dụ thực tế, flashcard, từ liên quan và theo dõi tiến độ." },
-    { id: "kaiwa", label: "IT Kaiwa", ready: false, desc: "Hội thoại tiếng Nhật trong họp dự án, code review và hỗ trợ khách hàng." },
+    { id: "vocabulary", label: "IT Goi", ready: true, desc: "Từ vựng tiếng Nhật chuyên ngành CNTT, có ví dụ thực tế, flashcard, từ liên quan và theo dõi tiến độ." },
     { id: "podcast", label: "IT Podcast", ready: false, desc: "Nghe tiếng Nhật về công nghệ kèm bản dịch và từ khóa." },
-    { id: "video", label: "IT Video", ready: false, desc: "Video ngắn giải thích thuật ngữ IT bằng tiếng Nhật." },
-    { id: "quiz", label: "IT Quiz", ready: false, desc: "Kiểm tra kiến thức từ vựng theo từng chủ đề." },
-    { id: "mail", label: "Business Mail", ready: false, desc: "Mẫu email tiếng Nhật trong công việc IT." }
+    { id: "shiryou", label: "IT Shiryou", ready: false, desc: "Tài liệu tiếng Nhật trong công việc IT." },
+    { id: "culture", label: "IT Culture", ready: false, desc: "Văn hóa làm việc IT tại Nhật Bản." },
+    { id: "game", label: "IT Game", ready: false, desc: "Trò chơi học thuật ngữ IT. Chưa có gameplay trong phiên bản này." },
+    { id: "ranking", label: "IT Ranking", ready: false, desc: "Xếp hạng dựa trên kết quả game đã được xác thực. Chưa có tính điểm trong phiên bản này." }
   ];
-  var ROUTES = ["home", "vocabulary", "login", "signup", "forgot", "reset", "terms", "privacy", "admin", "admin-add", "admin-edit"].concat(MODULES.map(function (m) { return m.id; }));
+  var ROUTES = ["home", "login", "signup", "forgot", "reset", "terms", "privacy", "admin", "admin-add", "admin-edit",
+    "profile-setup", "my-profile", "my-learning"].concat(MODULES.map(function (m) { return m.id; }));
 
   function readHash() {
     try {
@@ -390,7 +392,7 @@
         h("h2", null, mod.label),
         h("p", { className: "muted" }, mod.desc),
         h("p", { className: "muted small" }, "Module này sẽ được phát triển trong các phiên bản tiếp theo."),
-        h("button", { className: "btn primary", onClick: function () { props.go("vocabulary"); } }, "Học IT Vocabulary trước")));
+        h("button", { className: "btn primary", onClick: function () { props.go("vocabulary"); } }, "Học IT Goi trước")));
   }
 
   /* ---------- Auth pages ---------- */
@@ -895,20 +897,35 @@
   /* ---------- App shell ---------- */
   function App() {
     var viewS = useState(readHash), view = viewS[0], setView = viewS[1];
-    var favS = useState(function () { return U.loadJSON(U.FAV_KEY, []); }), favs = favS[0], setFavs = favS[1];
-    var progS = useState(function () { return U.loadJSON(U.PROGRESS_KEY, {}); }), progress = progS[0], setProgress = progS[1];
+    // Guest state (LocalStorage). Used only when no completed account is signed in. Never merged into an account.
+    var gFavS = useState(function () { return U.loadJSON(U.FAV_KEY, []); }), guestFavs = gFavS[0], setGuestFavs = gFavS[1];
+    var gPrS = useState(function () { return U.loadJSON(U.PROGRESS_KEY, {}); }), guestProg = gPrS[0], setGuestProg = gPrS[1];
+    // Account state (Supabase). Loaded only for a signed-in user with a completed profile.
+    var sFavS = useState([]), serverFavs = sFavS[0], setServerFavs = sFavS[1];
+    var sPrS = useState({}), serverProg = sPrS[0], setServerProg = sPrS[1];
+    var syncS = useState(null), syncNote = syncS[0], setSyncNote = syncS[1];
     var wordsS = useState(null), words = wordsS[0], setWords = wordsS[1];
     var loadS = useState(true), loading = loadS[0], setLoading = loadS[1];
     var errS = useState(null), loadErr = errS[0], setLoadErr = errS[1];
     var catS = useState([]), categories = catS[0], setCategories = catS[1];
     var sessS = useState(null), session = sessS[0], setSession = sessS[1];
-    var roleS = useState(null), role = roleS[0], setRole = roleS[1];
-    var roleLoadedS = useState(false), roleLoaded = roleLoadedS[0], setRoleLoaded = roleLoadedS[1];
+    var authS = useState(false), authReady = authS[0], setAuthReady = authS[1];
+    var profS = useState(null), profile = profS[0], setProfile = profS[1];
+    var pStateS = useState("loading"), profileState = pStateS[0], setProfileState = pStateS[1];
+    var avS = useState([]), avatars = avS[0], setAvatars = avS[1];
     var configured = API.isConfigured();
     var editS = useState(null), editing = editS[0], setEditing = editS[1];
+    var logoutS = useState(null), logoutNote = logoutS[0], setLogoutNote = logoutS[1];
+    var supS = useState(false), supportOpen = supS[0], setSupportOpen = supS[1];
 
-    useEffect(function () { U.saveJSON(U.FAV_KEY, favs); }, [favs]);
-    useEffect(function () { U.saveJSON(U.PROGRESS_KEY, progress); }, [progress]);
+    var uid = session && session.user ? session.user.id : null;
+    var authed = !!(session && profile && ITB_ACCOUNT.isProfileComplete(profile));
+    var favs = authed ? serverFavs : guestFavs;
+    var progress = authed ? serverProg : guestProg;
+
+    // Only guest state is written to LocalStorage.
+    useEffect(function () { U.saveJSON(U.FAV_KEY, guestFavs); }, [guestFavs]);
+    useEffect(function () { U.saveJSON(U.PROGRESS_KEY, guestProg); }, [guestProg]);
 
     function loadWords() {
       if (!configured) { setLoading(false); setLoadErr("NOT_CONFIGURED"); setWords([]); return; }
@@ -917,30 +934,68 @@
         .catch(function (e) { setLoadErr(e.code || "UNKNOWN"); setLoading(false); });
     }
 
+    function loadProfile(id) {
+      setProfileState("loading");
+      API.fetchMyProfile(id).then(function (p) { setProfile(p); setProfileState("ready"); })
+        .catch(function () { setProfile(null); setProfileState("error"); });
+    }
+
     useEffect(function () {
       loadWords();
-      if (!configured) return undefined;
+      if (!configured) { setAuthReady(true); return undefined; }
       API.fetchCategories().then(setCategories).catch(function () {});
-      API.getSession().then(setSession).catch(function () {});
+      API.fetchAvatars().then(setAvatars).catch(function () {});
+      API.getSession().then(function (s) { setSession(s); setAuthReady(true); })
+        .catch(function () { setAuthReady(true); });
       var unsub = API.onAuthChange(function (s, ev) {
-        setSession(s);
+        setSession(s); setAuthReady(true);
         if (ev === "PASSWORD_RECOVERY") go("reset");
+        if (ev === "SIGNED_OUT") clearAccountState();
       });
       return function () { unsub(); };
     }, []);
 
-    var uid = session && session.user ? session.user.id : null;
     useEffect(function () {
-      if (!uid) { setRole(null); setRoleLoaded(true); return undefined; }
-      var alive = true;
-      setRoleLoaded(false);
-      API.fetchMyRole(uid).then(function (r) { if (alive) { setRole(r); setRoleLoaded(true); } })
-        .catch(function () { if (alive) { setRole("USER"); setRoleLoaded(true); } });
-      return function () { alive = false; };
+      if (!uid) { setProfile(null); setProfileState("ready"); clearAccountState(); return undefined; }
+      loadProfile(uid);
+      return undefined;
     }, [uid]);
 
+    // Cross-device sync: when an account is fully set up, its favourites and progress come from Supabase.
     useEffect(function () {
-      function onHash() { setView(readHash()); }
+      if (!authed || !words) return undefined;
+      var alive = true;
+      var byDb = {};
+      words.forEach(function (w) { byDb[w.dbId] = w.id; });
+      Promise.all([API.fetchMyFavoriteIds(uid), API.fetchMyProgress(uid)]).then(function (r) {
+        if (!alive) return;
+        setServerFavs(r[0].map(function (d) { return byDb[d]; }).filter(Boolean));
+        var prog = {};
+        r[1].forEach(function (row) {
+          var code = byDb[row.vocabulary_id];
+          if (code) prog[code] = row.status === "LEARNED" ? "mastered" : "learning";
+        });
+        setServerProg(prog);
+        setSyncNote(null);
+      }).catch(function () { if (alive) setSyncNote("Không tải được tiến độ và yêu thích. Vui lòng tải lại trang."); });
+      return function () { alive = false; };
+    }, [authed, uid, words]);
+
+    function clearAccountState() { setProfile(null); setServerFavs([]); setServerProg({}); setSyncNote(null); }
+
+    // A session without its own profile yet is "loading", never "ready with no profile" (that would send a
+    // completed member to Profile Setup for one render).
+    var profileForSession = !!(session && profile && profile.id === uid);
+    var effectiveProfileState = (session && profileState !== "error" && !profileForSession) ? "loading" : profileState;
+    var viewPathDecision = ITB_ACCOUNT.gateDecision({ view: view, session: session, authReady: authReady, profileState: effectiveProfileState, profile: profile });
+
+    // Profile Guard: one place that decides whether the current view may render.
+    useEffect(function () {
+      if (viewPathDecision.action === "redirect" && viewPathDecision.to && viewPathDecision.to !== view) go(viewPathDecision.to);
+    }, [viewPathDecision.action, viewPathDecision.to, view]);
+
+    function onHash() { setView(readHash()); }
+    useEffect(function () {
       window.addEventListener("hashchange", onHash);
       return function () { window.removeEventListener("hashchange", onHash); };
     }, []);
@@ -951,36 +1006,82 @@
       try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {}
     }
 
-    function toggleFav(id) {
-      setFavs(function (p) { return p.indexOf(id) !== -1 ? p.filter(function (x) { return x !== id; }) : p.concat([id]); });
+    function findWord(code) {
+      if (!words) return null;
+      for (var i = 0; i < words.length; i++) if (words[i].id === code) return words[i];
+      return null;
     }
 
-    function setStatus(id, s) {
-      setProgress(function (p) {
-        var next = {};
-        for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) next[k] = p[k];
-        if (s === "new") delete next[id]; else next[id] = s;
-        return next;
+    function toggleFav(code) {
+      if (!authed) {
+        setGuestFavs(function (p) { return p.indexOf(code) !== -1 ? p.filter(function (x) { return x !== code; }) : p.concat([code]); });
+        return;
+      }
+      var w = findWord(code); if (!w) return;
+      var was = serverFavs.indexOf(code) !== -1;
+      setServerFavs(function (p) { return was ? p.filter(function (x) { return x !== code; }) : p.concat([code]); });
+      var op = was ? API.removeFavorite(uid, w.dbId) : API.addFavorite(uid, w.dbId);
+      op.catch(function (e) {
+        setServerFavs(function (p) { return was ? p.concat([code]) : p.filter(function (x) { return x !== code; }); });
+        setSyncNote(errText(e, "Không lưu được yêu thích. Vui lòng thử lại."));
       });
     }
 
-    var logoutS = useState(null), logoutNote = logoutS[0], setLogoutNote = logoutS[1];
+    var DB_STATUS = { "new": "NOT_STARTED", "learning": "LEARNING", "mastered": "LEARNED" };
+    function setStatus(code, s) {
+      if (!authed) {
+        setGuestProg(function (p) {
+          var next = {};
+          for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) next[k] = p[k];
+          if (s === "new") delete next[code]; else next[code] = s;
+          return next;
+        });
+        return;
+      }
+      var w = findWord(code); if (!w) return;
+      var prev = serverProg[code] || "new";
+      function apply(value) {
+        setServerProg(function (p) {
+          var next = {};
+          for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) next[k] = p[k];
+          if (value === "new") delete next[code]; else next[code] = value;
+          return next;
+        });
+      }
+      apply(s);
+      API.setMyProgress(uid, w.dbId, DB_STATUS[s]).catch(function (e) {
+        apply(prev);
+        setSyncNote(errText(e, "Không lưu được tiến độ. Vui lòng thử lại."));
+      });
+    }
+
     // Local session is always cleared. A remote failure is shown as a neutral notice, not a crash.
     function logout() {
       API.signOut().then(function (r) {
-        setSession(null); setRole(null); setLogoutNote(r && r.remoteError ? "Đã đăng xuất trên thiết bị này. Có thể phiên trên máy chủ chưa kết thúc; hãy đổi mật khẩu nếu bạn nghi ngờ." : null);
+        setSession(null); clearAccountState();
+        setLogoutNote(r && r.remoteError ? "Đã đăng xuất trên thiết bị này. Có thể phiên trên máy chủ chưa kết thúc; hãy đổi mật khẩu nếu bạn nghi ngờ." : null);
         go("home");
       }).catch(function () {
-        setSession(null); setRole(null);
+        setSession(null); clearAccountState();
         setLogoutNote("Đã đăng xuất trên thiết bị này. Vui lòng thử lại nếu vẫn thấy phiên đăng nhập.");
         go("home");
       });
     }
 
-    var isAdmin = role === "ADMIN";
-    var supS = useState(false), supportOpen = supS[0], setSupportOpen = supS[1];
+    var isAdmin = !!(profile && profile.role === "ADMIN");
+    var roleLoaded = effectiveProfileState === "ready";
+    var learnedCount = words ? words.filter(function (w) { return progress[w.id] === "mastered"; }).length : 0;
+    var learningCount = words ? words.filter(function (w) { return progress[w.id] === "learning"; }).length : 0;
+    var stats = { learned: learnedCount, learning: learningCount, favorites: favs.length };
+
     var page;
-    if (view === "home") page = h(Home, { go: go, words: words, progress: progress, configured: configured });
+    if (viewPathDecision.action === "wait" || viewPathDecision.action === "redirect") {
+      page = h("div", { className: "wrap" }, h("div", { className: "empty" }, "Đang tải…"));
+    } else if (viewPathDecision.action === "error") {
+      page = h("div", { className: "wrap" },
+        h(Notice, { tone: "error" }, "Không tải được hồ sơ tài khoản. Vui lòng kiểm tra kết nối rồi thử lại."),
+        h("button", { className: "btn primary", type: "button", onClick: function () { loadProfile(uid); } }, "Thử lại"));
+    } else if (view === "home") page = h(Home, { go: go, words: words, progress: progress, configured: configured });
     else if (view === "vocabulary") page = h(Vocabulary, {
       words: words || [], categories: categories, favs: favs, progress: progress, toggleFav: toggleFav, setStatus: setStatus
     });
@@ -989,6 +1090,17 @@
     else if (view === "reset") page = h(ResetPassword, { go: go });
     else if (view === "terms" || view === "privacy") page = h(LegalPage, { kind: view });
     else if (view === "signup") page = h(Signup, { go: go });
+    else if (view === "profile-setup") page = h(ITB_ACCOUNT.ProfileSetup, {
+      profile: profile || {}, avatars: avatars,
+      onSaved: function (p) { setProfile(p); setProfileState("ready"); go("home"); }
+    });
+    else if (view === "my-profile" && session && profile) page = h(ITB_ACCOUNT.MyProfile, {
+      profile: profile, session: session, avatars: avatars, stats: stats,
+      onSaved: function (p) { setProfile(p); }, onLogout: logout
+    });
+    else if (view === "my-learning" && session && profile) page = h(ITB_ACCOUNT.MyLearning, {
+      words: words || [], progress: progress, favs: favs, go: go
+    });
     else if (view === "admin" || view === "admin-add" || view === "admin-edit") {
       if (!configured || !session) page = h(AccessDenied, { go: go, session: session });
       else if (!roleLoaded) page = h("div", { className: "wrap" }, h("div", { className: "empty" }, "Đang kiểm tra quyền…"));
@@ -1000,15 +1112,16 @@
     }
     else page = h(ComingSoon, { mod: MODULES.filter(function (m) { return m.id === view; })[0], go: go });
 
-    var authLinks = session
-      ? [
-          isAdmin && h("button", { key: "admin", className: "navbtn" + (view.indexOf("admin") === 0 ? " active" : ""), onClick: function () { go("admin"); } }, "Quản trị"),
-          h("button", { key: "logout", className: "navbtn", onClick: logout }, "Đăng xuất")
-        ]
-      : [
-          h("button", { key: "login", className: "navbtn" + (view === "login" ? " active" : ""), onClick: function () { go("login"); } }, "Đăng nhập"),
-          h("button", { key: "signup", className: "navbtn" + (view === "signup" ? " active" : ""), onClick: function () { go("signup"); } }, "Đăng ký")
-        ];
+    // Account area: dropdown when a completed profile is signed in; login/register for guests.
+    var accountArea = null;
+    if (session && profile && authed) {
+      accountArea = h(ITB_ACCOUNT.AccountDropdown, { profile: profile, avatars: avatars, isAdmin: isAdmin, go: go, onLogout: logout });
+    } else if (!session) {
+      accountArea = [
+        h("button", { key: "login", className: "navbtn" + (view === "login" ? " active" : ""), onClick: function () { go("login"); } }, "Đăng nhập"),
+        h("button", { key: "signup", className: "navbtn" + (view === "signup" ? " active" : ""), onClick: function () { go("signup"); } }, "Đăng ký")
+      ];
+    }
 
     return h(React.Fragment, null,
       h("header", { className: "top" },
@@ -1020,12 +1133,15 @@
               return h("button", {
                 key: m.id, className: "navbtn" + (view === m.id ? " active" : ""),
                 onClick: function () { go(m.id); }, "aria-current": view === m.id ? "page" : undefined
-              }, m.label, !m.ready && h("span", { className: "soon", title: "Coming Soon" }, "Soon"));
+              }, m.label, !m.ready && h("span", { className: "soon", title: "Coming Soon" }, "Coming Soon"));
             }),
             h("button", { className: "navbtn support-btn", onClick: function () { setSupportOpen(true); } }, "❤️ Support Us"),
             h("span", { className: "nav-sep", "aria-hidden": "true" }),
-            authLinks))),
-      h("main", null, logoutNote && h(Notice, { tone: "info" }, logoutNote), page),
+            accountArea))),
+      h("main", null,
+        logoutNote && h(Notice, { tone: "info" }, logoutNote),
+        syncNote && h(Notice, { tone: "error" }, syncNote),
+        page),
       h(SiteFooter, { go: go, onSupport: function () { setSupportOpen(true); } }),
       supportOpen && h(SupportModal, { onClose: function () { setSupportOpen(false); } }));
   }

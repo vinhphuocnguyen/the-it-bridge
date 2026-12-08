@@ -1,8 +1,8 @@
-# THE IT BRIDGE — V0.3.2 (DEV)
+# THE IT BRIDGE — V0.3.3.1 (DEV)
 
 Speak IT. Work Smart.
 
-Nhánh phát triển V0.3.2. **Chưa merge vào `main`.** Production V0.2 không bị ảnh hưởng cho đến khi nghiệm thu xong trên môi trường Preview.
+Nhánh phát triển `feature/v0.3.3.1`. **Chưa merge vào `main`.** Production V0.2 không bị ảnh hưởng cho đến khi nghiệm thu xong trên môi trường Preview.
 
 ## 1. Cấu trúc thư mục
 
@@ -19,6 +19,7 @@ supabase/                       ← KHÔNG deploy. SQL và dữ liệu nguồn.
   migrations/0001_v03_schema.sql     Bước 1: bảng, ràng buộc, trigger, RLS, grant
   migrations/0002_seed_v02.sql       Bước 2: đưa 10 từ V0.2 vào DB (không ghi đè dữ liệu đã có)
   migrations/0003_admin_write.sql    Bước 3: RPC ghi dữ liệu cho ADMIN
+  migrations/0004_v0331_membership.sql  Bước 4: hồ sơ, avatar, tiến độ, yêu thích (V0.3.3.1)
   source_vocabulary.v02.js           Nguồn dữ liệu V0.2 (chỉ dùng để sinh seed, không được tải trên web)
 scripts/                        ← KHÔNG deploy. Công cụ vận hành.
   build-config.mjs              Ghi public/js/config.js từ biến môi trường (Cloudflare Pages build command)
@@ -35,6 +36,7 @@ Chạy trong **SQL Editor** của project Supabase (DEV trước; PROD sau khi n
 1. `supabase/migrations/0001_v03_schema.sql`
 2. `supabase/migrations/0002_seed_v02.sql`
 3. `supabase/migrations/0003_admin_write.sql`
+4. `supabase/migrations/0004_v0331_membership.sql`
 
 Chi tiết và các kiểm tra sau khi chạy: xem [docs/DEV_SETUP.md](docs/DEV_SETUP.md). Lưu ý: nếu DB đã chạy V0.3.1, cứ chạy lại đủ 3 file theo thứ tự trên (0001 sẽ bổ sung cột tìm kiếm và backfill, 0002 không ghi đè dữ liệu đã có).
 

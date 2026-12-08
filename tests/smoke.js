@@ -44,7 +44,7 @@ const M = path.join(ROOT, "supabase/migrations") + path.sep;
     w.eval(fs.readFileSync(require.resolve("react-dom/package.json").replace("package.json","")+"umd/react-dom.production.min.js", "utf8"));
     w.supabase = mockSupabase();
     w.eval(cfg);
-    for (const f of ["public/js/utils.js", "public/js/api.js", "public/js/site-config.js", "public/js/legal.js", "public/js/app.js"]) w.eval(read(f));
+    for (const f of ["public/js/utils.js", "public/js/api.js", "public/js/site-config.js", "public/js/legal.js", "public/js/account.js", "public/js/app.js"]) w.eval(read(f));
     await new Promise(r => setTimeout(r, 80));
     return w;
   }
@@ -60,7 +60,7 @@ const M = path.join(ROOT, "supabase/migrations") + path.sep;
   ok("no config notice when configured", !w.document.querySelector(".notice.warn"));
 
   // B. Vocabulary from DB
-  [...w.document.querySelectorAll(".navbtn")].find(b => b.textContent.startsWith("IT Vocabulary")).click(); await tick();
+  [...w.document.querySelectorAll(".navbtn")].find(b => b.textContent.startsWith("IT Goi")).click(); await tick();
   ok("vocabulary renders 10 cards from DB", w.document.querySelectorAll(".word").length === 10, w.document.querySelectorAll(".word").length);
   [...w.document.querySelectorAll(".rel-head")][0].click(); await tick();
   ok("related section expands", w.document.querySelectorAll(".rel-syn .rel-item").length === 3);
@@ -80,7 +80,7 @@ const M = path.join(ROOT, "supabase/migrations") + path.sep;
   // E. Not configured: clear message, no crash
   w = await render(false, "#home"); await tick();
   ok("not-configured notice on home", !!w.document.querySelector(".notice.warn"));
-  [...w.document.querySelectorAll(".navbtn")].find(b => b.textContent.startsWith("IT Vocabulary")).click(); await tick();
+  [...w.document.querySelectorAll(".navbtn")].find(b => b.textContent.startsWith("IT Goi")).click(); await tick();
   ok("not-configured vocabulary shows error + retry", !!w.document.querySelector(".notice.error") && /Thử lại/.test(w.document.querySelector(".notice.error").textContent));
 
   // F. Support Us (FR-012): header + footer, modal on click, closes by button and Escape, no auto popup
@@ -98,7 +98,7 @@ const M = path.join(ROOT, "supabase/migrations") + path.sep;
   supportBtns[1].click(); await tick();
   w.document.querySelector(".modal-overlay").click(); await tick();
   ok("modal closes on overlay click", !w.document.querySelector(".modal-overlay"));
-  ok("learning still works without donating (AC-023): Vocabulary lists words", (() => { [...w.document.querySelectorAll(".navbtn")].find(b => b.textContent.startsWith("IT Vocabulary")).click(); return true; })());
+  ok("learning still works without donating (AC-023): Vocabulary lists words", (() => { [...w.document.querySelectorAll(".navbtn")].find(b => b.textContent.startsWith("IT Goi")).click(); return true; })());
   await tick();
   ok("vocabulary cards visible after Support Us use", w.document.querySelectorAll(".word").length === 10, w.document.querySelectorAll(".word").length);
 

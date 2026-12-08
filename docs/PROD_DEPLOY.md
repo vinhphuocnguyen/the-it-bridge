@@ -1,4 +1,4 @@
-# PROD Deployment Guide (THE IT BRIDGE V0.3.2)
+# PROD Deployment Guide (THE IT BRIDGE V0.3.3.1)
 
 Nguyên tắc: **DEV và PROD là hai project Supabase độc lập**, hai bộ khóa độc lập, hai bộ biến môi trường độc lập trên Cloudflare Pages. Không dùng chung dữ liệu, tài khoản ADMIN, hay key.
 
@@ -19,6 +19,7 @@ Cùng 3 file, cùng thứ tự, trong SQL Editor của project PROD:
 1. `0001_v03_schema.sql`
 2. `0002_seed_v02.sql`
 3. `0003_admin_write.sql`
+4. `0004_v0331_membership.sql` (xem `docs/MIGRATION_GUIDE.md`; chỉ sau khi đã nghiệm thu trên DEV)
 
 Kiểm tra: `select count(*) from public.vocabularies;` = 10, `related_words` = 52, `search_text` không có dòng trống.
 
@@ -60,8 +61,8 @@ Lưu ý:
 - Nếu Cloudflare Pages không cho đặt biến riêng cho Preview và Production, dùng hai project Pages riêng (DEV và PROD).
 
 ## 6. Giữ V0.2 Production an toàn
-- Lần đầu, deploy V0.3.2 lên **branch preview** (không phải production branch) để kiểm tra.
-- Chỉ đổi production branch sang V0.3.2 sau khi nghiệm thu. Nếu cần quay lại, deploy lại commit V0.2 (hoặc rollback trong Cloudflare Pages).
+- Lần đầu, deploy V0.3.3.1 lên **branch preview** (không phải production branch) để kiểm tra.
+- Chỉ đổi production branch sang V0.3.3.1 sau khi nghiệm thu. Nếu cần quay lại, deploy lại commit V0.2 (hoặc rollback trong Cloudflare Pages).
 - Không merge vào `main` trước khi có quyết định của Project Owner.
 
 ## 7. Sau khi lên PROD

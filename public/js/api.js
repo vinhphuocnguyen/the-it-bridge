@@ -223,6 +223,84 @@
       });
   }
 
+
+  /* ---------- Membership (V0.3.3.1): profile, avatars, favorites, learning progress ---------- */
+  // Profile row for the signed-in user only (RLS). Role is read here, never from user metadata.
+  function fetchMyProfile(userId) {
+    return sb().from("profiles")
+      .select("id,role,nickname,avatar_id,profile_completed_at,created_at")
+      .eq("id", userId).maybeSingle()
+      .then(function (res) {
+        if (res.error) throw mapDbError(res.error);
+        if (!res.data) throw apiError("PROFILE_MISSING", "Không tìm thấy hồ sơ tài khoản. Vui lòng thử lại sau.");
+        return res.data;
+      });
+  }
+
+  // Only the RPC writes nickname and avatar. The server re-validates everything.
+  function saveProfile(nickname, avatarId) {
+    return sb().rpc("save_profile", { p_nickname: nickname, p_avatar_id: avatarId })
+      .then(function (res) {
+        if (res.error) {
+          var m = res.error.message || "";
+          if (/invalid_nickname/.test(m)) throw apiError("INVALID_NICKNAME", "Biệt danh phải từ 2 đến 30 ký tự.");
+          if (/invalid_avatar/.test(m)) throw apiError("INVALID_AVATAR", "Vui lòng chọn một avatar hợp lệ.");
+          if (/not_authenticated/.test(m) || res.error.code === "42501") throw apiError("FORBIDDEN", "Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.");
+          throw mapDbError(res.error);
+        }
+        return res.data;
+      });
+  }
+
+  function fetchAvatars() {
+    return sb().from("avatars").select("id,category,label,asset_path,sort_order")
+      .eq("is_active", true).order("sort_order", { ascending: true })
+      .then(function (res) { if (res.error) throw mapDbError(res.error); return res.data; });
+  }
+
+  function fetchMyFavoriteIds(userId) {
+    return sb().from("user_favorites").select("vocabulary_id").eq("user_id", userId)
+      .then(function (res) { if (res.error) throw mapDbError(res.error); return res.data.map(function (r) { return r.vocabulary_id; }); });
+  }
+
+  // Duplicate insert (23505) means the favourite already exists: treated as success.
+  function addFavorite(userId, dbId) {
+    return sb().from("user_favorites").insert({ user_id: userId, vocabulary_id: dbId })
+      .then(function (res) { if (res.error && res.error.code !== "23505") throw mapDbError(res.error); return true; });
+  }
+
+  function removeFavorite(userId, dbId) {
+    return sb().from("user_favorites").delete().eq("user_id", userId).eq("vocabulary_id", dbId)
+      .then(function (res) { if (res.error) throw mapDbError(res.error); return true; });
+  }
+
+  function fetchMyProgress(userId) {
+    return sb().from("user_learning_progress").select("vocabulary_id,status").eq("user_id", userId)
+      .then(function (res) { if (res.error) throw mapDbError(res.error); return res.data; });
+  }
+
+  // status: "LEARNING" | "LEARNED" | "NOT_STARTED". NOT_STARTED removes the row.
+  // Update first, insert if nothing matched: the update grant covers status only (no upsert on keys).
+  function setMyProgress(userId, dbId, status) {
+    var q = sb().from("user_learning_progress");
+    if (status === "NOT_STARTED") {
+      return q.delete().eq("user_id", userId).eq("vocabulary_id", dbId)
+        .then(function (res) { if (res.error) throw mapDbError(res.error); return true; });
+    }
+    return q.update({ status: status }).eq("user_id", userId).eq("vocabulary_id", dbId).select("vocabulary_id")
+      .then(function (res) {
+        if (res.error) throw mapDbError(res.error);
+        if (res.data && res.data.length) return true;
+        return q.insert({ user_id: userId, vocabulary_id: dbId, status: status })
+          .then(function (ins) { if (ins.error) throw mapDbError(ins.error); return true; });
+      });
+  }
+
+  // Password change from My Profile: the same reset email flow as Forgot Password.
+  function sendPasswordChangeEmail(email, redirectTo) {
+    return requestPasswordReset(email, redirectTo);
+  }
+
   window.ITB_API = {
     isConfigured: isConfigured,
     mapWord: mapWord,            // exported for tests
@@ -234,6 +312,9 @@
     getSession: getSession, onAuthChange: onAuthChange, fetchMyRole: fetchMyRole,
     fetchAllWordsForAdmin: fetchAllWordsForAdmin, setPublished: setPublished,
     saveWord: saveWord, softDeleteWord: softDeleteWord,
-    requestPasswordReset: requestPasswordReset, updatePassword: updatePassword
+    requestPasswordReset: requestPasswordReset, updatePassword: updatePassword,
+    fetchMyProfile: fetchMyProfile, saveProfile: saveProfile, fetchAvatars: fetchAvatars,
+    fetchMyFavoriteIds: fetchMyFavoriteIds, addFavorite: addFavorite, removeFavorite: removeFavorite,
+    fetchMyProgress: fetchMyProgress, setMyProgress: setMyProgress, sendPasswordChangeEmail: sendPasswordChangeEmail
   };
 })();

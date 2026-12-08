@@ -83,3 +83,46 @@ Lệnh: `npm test` trong `tests/` (Node, PGlite 0.6.2, jsdom 24.1.3, React 18.3.
 | test:ui (smoke) | ALL SMOKE PASS | Đã tải `site-config.js`, `legal.js` |
 
 **Chưa chạy trong V0.3.3 (cần thiết bị và DEV thật):** TC-FT-M01 đến M03, TC-LG-M01 đến M02, TC-M-01 đến TC-M-15 (xem TEST_CASES.md). Jsdom không kiểm tra được bố cục thật, liên kết mạng xã hội có mở được hay không, và logo thật vì file chưa có.
+
+---
+
+## V0.3.3.1 DEV — actual results
+
+Command: `cd tests && npm test` (exit code 0). Environment: Node, PGlite 0.6.2, jsdom 24.1.3, React 18.3.1. **Scratch PGlite and jsdom only. No Supabase DEV or PROD was used.**
+
+| Suite | Result | Notes |
+|---|---|---|
+| test_db | 36 passed, 0 failed | existing |
+| test_privileges | 28 passed, 0 failed | existing |
+| test_rpc | 11 passed, 0 failed | existing |
+| test_admin_write | 23 passed, 0 failed | existing |
+| test_seed_idempotent | 11 passed, 0 failed | existing |
+| test_roundtrip | PASS: 10 words, 62 related items match V0.2 | existing |
+| test_search_parity | 28 passed, 0 failed | existing |
+| test_api_paging | 17 passed, 0 failed | existing |
+| test_membership (new) | 59 passed, 0 failed | PGlite, migrations 0001→0004 |
+| test_future_drafts (new) | 20 passed, 0 failed | drafts on scratch PGlite only |
+| test_rollback (new) | 9 passed, 0 failed | PGlite |
+| test_docs_sync (new) | 4 passed, 0 failed | generated docs match catalog |
+| test_assets (new) | 10 passed, 0 failed, **1 BLOCKED** | logo file missing (BUG-005) |
+| test_footer | 63 passed, 0 failed | jsdom |
+| test_account_ui (new) | 66 passed, 0 failed | jsdom, mock Supabase (no RLS in mock) |
+| smoke | 20 checks, ALL SMOKE PASS | jsdom |
+
+**Totals:** 406 automated checks passed (385 in suites listed with counts, 20 smoke, 1 round-trip line), 0 failed, 1 blocked.
+
+### Executed vs not executed
+- **Executed (automated, local):** everything above.
+- **Not executed:** all TC-M-* and TC-*-M* manual cases in TEST_CASES.md; any run against Supabase DEV or PROD; logo checks (blocked); responsive layouts on real devices; live email delivery; cross-device sync between two real browsers.
+- **Requiring Supabase DEV:** TC-MIG-M01, TC-ONB-M01/M02, TC-SYNC-M01, TC-AUTH-M01, TC-ROLL-M01, and the RLS behaviour checks listed in KI-30.
+
+### Defects found during this work
+- Profile race on first load (completed member sent to Profile Setup for one render). Fixed. Covered by test B-03.
+- Smoke and footer harnesses did not load `account.js`; fixed.
+- Smoke expected the old label "IT Vocabulary"; updated to "IT Goi".
+- Test-only: shared fixtures mutated between cases; fixed by cloning in the mock.
+- Test-only: a leaderboard column regex matched `avatar_id`; corrected.
+
+### Syntax and compatibility
+- `node --check` passes for all browser and tooling scripts (checked in `test_assets`).
+- Migrations 0001–0003 are unchanged, and `test_membership` runs them before 0004 without error.
