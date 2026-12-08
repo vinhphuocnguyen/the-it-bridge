@@ -1,0 +1,641 @@
+{
+  "label": "after_v0.3.4.1_final",
+  "git_head": "5fa46a1",
+  "migrations": [
+    "0001_v03_schema.sql",
+    "0002_seed_v02.sql",
+    "0003_admin_write.sql",
+    "0004_v0331_membership.sql",
+    "0005_v0340_bulk_import.sql",
+    "0006_v0341_read_paths.sql"
+  ],
+  "generated_at": "2026-12-08T13:45:53.999Z",
+  "sizes": [
+    {
+      "size": 20,
+      "database": "itb_perf_20",
+      "counts": {
+        "total": 20,
+        "published": 14,
+        "related": 60
+      }
+    },
+    {
+      "size": 400,
+      "database": "itb_perf_400",
+      "counts": {
+        "total": 400,
+        "published": 280,
+        "related": 1200
+      }
+    },
+    {
+      "size": 1000,
+      "database": "itb_perf_1000",
+      "counts": {
+        "total": 1000,
+        "published": 700,
+        "related": 3000
+      }
+    },
+    {
+      "size": 10000,
+      "database": "itb_perf_10000",
+      "counts": {
+        "total": 10000,
+        "published": 7000,
+        "related": 30000
+      }
+    }
+  ],
+  "db": [
+    {
+      "size": 20,
+      "query": "startup_all",
+      "exec_ms_median_of_3": 0.35,
+      "runs_ms": [
+        0.38,
+        0.35,
+        0.34
+      ]
+    },
+    {
+      "size": 20,
+      "query": "page1",
+      "exec_ms_median_of_3": 0.38,
+      "runs_ms": [
+        0.38,
+        0.38,
+        0.34
+      ]
+    },
+    {
+      "size": 20,
+      "query": "page1_count",
+      "exec_ms_median_of_3": 0.01,
+      "runs_ms": [
+        0.01,
+        0.01,
+        0.01
+      ]
+    },
+    {
+      "size": 20,
+      "query": "search_tuan",
+      "exec_ms_median_of_3": 0.1,
+      "runs_ms": [
+        0.11,
+        0.1,
+        0.09
+      ]
+    },
+    {
+      "size": 20,
+      "query": "search_tuan_count",
+      "exec_ms_median_of_3": 0.02,
+      "runs_ms": [
+        0.02,
+        0.02,
+        0.02
+      ]
+    },
+    {
+      "size": 20,
+      "query": "rpc_page1",
+      "exec_ms_median_of_3": 0.3,
+      "runs_ms": [
+        0.47,
+        0.3,
+        0.3
+      ]
+    },
+    {
+      "size": 20,
+      "query": "rpc_search_tuan",
+      "exec_ms_median_of_3": 0.27,
+      "runs_ms": [
+        0.26,
+        0.29,
+        0.27
+      ]
+    },
+    {
+      "size": 20,
+      "query": "rpc_stats",
+      "exec_ms_median_of_3": 0.24,
+      "runs_ms": [
+        0.42,
+        0.24,
+        0.21
+      ]
+    },
+    {
+      "size": 400,
+      "query": "startup_all",
+      "exec_ms_median_of_3": 6.02,
+      "runs_ms": [
+        6.12,
+        6.02,
+        6
+      ]
+    },
+    {
+      "size": 400,
+      "query": "page1",
+      "exec_ms_median_of_3": 0.52,
+      "runs_ms": [
+        0.54,
+        0.52,
+        0.47
+      ]
+    },
+    {
+      "size": 400,
+      "query": "page1_count",
+      "exec_ms_median_of_3": 0.08,
+      "runs_ms": [
+        0.08,
+        0.13,
+        0.07
+      ]
+    },
+    {
+      "size": 400,
+      "query": "search_tuan",
+      "exec_ms_median_of_3": 0.64,
+      "runs_ms": [
+        0.75,
+        0.64,
+        0.62
+      ]
+    },
+    {
+      "size": 400,
+      "query": "search_tuan_count",
+      "exec_ms_median_of_3": 0.2,
+      "runs_ms": [
+        0.2,
+        0.18,
+        0.21
+      ]
+    },
+    {
+      "size": 400,
+      "query": "rpc_page1",
+      "exec_ms_median_of_3": 0.55,
+      "runs_ms": [
+        0.62,
+        0.5,
+        0.55
+      ]
+    },
+    {
+      "size": 400,
+      "query": "rpc_search_tuan",
+      "exec_ms_median_of_3": 0.46,
+      "runs_ms": [
+        0.46,
+        0.44,
+        0.46
+      ]
+    },
+    {
+      "size": 400,
+      "query": "rpc_stats",
+      "exec_ms_median_of_3": 0.61,
+      "runs_ms": [
+        0.74,
+        0.59,
+        0.61
+      ]
+    },
+    {
+      "size": 1000,
+      "query": "startup_all",
+      "exec_ms_median_of_3": 15.12,
+      "runs_ms": [
+        15.41,
+        14.82,
+        15.12
+      ]
+    },
+    {
+      "size": 1000,
+      "query": "page1",
+      "exec_ms_median_of_3": 0.51,
+      "runs_ms": [
+        0.51,
+        0.51,
+        0.46
+      ]
+    },
+    {
+      "size": 1000,
+      "query": "page1_count",
+      "exec_ms_median_of_3": 0.14,
+      "runs_ms": [
+        0.18,
+        0.14,
+        0.13
+      ]
+    },
+    {
+      "size": 1000,
+      "query": "search_tuan",
+      "exec_ms_median_of_3": 0.64,
+      "runs_ms": [
+        0.68,
+        0.64,
+        0.62
+      ]
+    },
+    {
+      "size": 1000,
+      "query": "search_tuan_count",
+      "exec_ms_median_of_3": 0.46,
+      "runs_ms": [
+        0.48,
+        0.44,
+        0.46
+      ]
+    },
+    {
+      "size": 1000,
+      "query": "rpc_page1",
+      "exec_ms_median_of_3": 0.69,
+      "runs_ms": [
+        0.83,
+        0.68,
+        0.69
+      ]
+    },
+    {
+      "size": 1000,
+      "query": "rpc_search_tuan",
+      "exec_ms_median_of_3": 0.64,
+      "runs_ms": [
+        0.65,
+        0.64,
+        0.64
+      ]
+    },
+    {
+      "size": 1000,
+      "query": "rpc_stats",
+      "exec_ms_median_of_3": 1.07,
+      "runs_ms": [
+        1.23,
+        1.07,
+        1
+      ]
+    },
+    {
+      "size": 10000,
+      "query": "startup_all",
+      "exec_ms_median_of_3": 170.65,
+      "runs_ms": [
+        169.23,
+        170.7,
+        170.65
+      ]
+    },
+    {
+      "size": 10000,
+      "query": "page1",
+      "exec_ms_median_of_3": 0.51,
+      "runs_ms": [
+        0.58,
+        0.51,
+        0.51
+      ]
+    },
+    {
+      "size": 10000,
+      "query": "page1_count",
+      "exec_ms_median_of_3": 1.66,
+      "runs_ms": [
+        1.69,
+        1.66,
+        1.51
+      ]
+    },
+    {
+      "size": 10000,
+      "query": "search_tuan",
+      "exec_ms_median_of_3": 0.63,
+      "runs_ms": [
+        0.72,
+        0.61,
+        0.63
+      ]
+    },
+    {
+      "size": 10000,
+      "query": "search_tuan_count",
+      "exec_ms_median_of_3": 4.39,
+      "runs_ms": [
+        4.45,
+        4.39,
+        4.25
+      ]
+    },
+    {
+      "size": 10000,
+      "query": "rpc_page1",
+      "exec_ms_median_of_3": 3.7,
+      "runs_ms": [
+        3.65,
+        4.26,
+        3.7
+      ]
+    },
+    {
+      "size": 10000,
+      "query": "rpc_search_tuan",
+      "exec_ms_median_of_3": 3.45,
+      "runs_ms": [
+        3.45,
+        3.33,
+        5.76
+      ]
+    },
+    {
+      "size": 10000,
+      "query": "rpc_stats",
+      "exec_ms_median_of_3": 8.04,
+      "runs_ms": [
+        14.27,
+        8.04,
+        7.14
+      ]
+    }
+  ],
+  "browser": [
+    {
+      "size": 20,
+      "scenario": "home",
+      "rest_requests": 3,
+      "rest_response_bytes": 4074,
+      "wall_ms": 1425,
+      "requests": [
+        "GET categories",
+        "GET avatars",
+        "POST rpc/vocabulary_stats"
+      ],
+      "rest_errors": []
+    },
+    {
+      "size": 20,
+      "scenario": "vocabulary_page1",
+      "rest_requests": 5,
+      "rest_response_bytes": 27741,
+      "wall_ms": 299,
+      "requests": [
+        "GET categories",
+        "POST rpc/vocabulary_stats",
+        "GET avatars",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies"
+      ],
+      "rest_errors": [],
+      "cards_rendered": 14
+    },
+    {
+      "size": 20,
+      "scenario": "search_typing_tuan",
+      "rest_requests": 7,
+      "rest_response_bytes": 31567,
+      "wall_ms": 2058,
+      "requests": [
+        "GET categories",
+        "GET avatars",
+        "POST rpc/vocabulary_stats",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies"
+      ],
+      "rest_errors": [],
+      "requests_during_typing": 2,
+      "cards_rendered": 2
+    },
+    {
+      "size": 20,
+      "scenario": "page2_next",
+      "rest_requests": 5,
+      "rest_response_bytes": 27741,
+      "wall_ms": 1428,
+      "requests": [
+        "GET categories",
+        "GET avatars",
+        "POST rpc/vocabulary_stats",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies"
+      ],
+      "rest_errors": [],
+      "clicked": false,
+      "requests_after_click": 0
+    },
+    {
+      "size": 400,
+      "scenario": "home",
+      "rest_requests": 3,
+      "rest_response_bytes": 4076,
+      "wall_ms": 1369,
+      "requests": [
+        "GET categories",
+        "GET avatars",
+        "POST rpc/vocabulary_stats"
+      ],
+      "rest_errors": []
+    },
+    {
+      "size": 400,
+      "scenario": "vocabulary_page1",
+      "rest_requests": 5,
+      "rest_response_bytes": 37683,
+      "wall_ms": 350,
+      "requests": [
+        "GET categories",
+        "GET avatars",
+        "POST rpc/vocabulary_stats",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies"
+      ],
+      "rest_errors": [],
+      "cards_rendered": 20
+    },
+    {
+      "size": 400,
+      "scenario": "search_typing_tuan",
+      "rest_requests": 7,
+      "rest_response_bytes": 71021,
+      "wall_ms": 2122,
+      "requests": [
+        "GET categories",
+        "POST rpc/vocabulary_stats",
+        "GET avatars",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies"
+      ],
+      "rest_errors": [],
+      "requests_during_typing": 2,
+      "cards_rendered": 20
+    },
+    {
+      "size": 400,
+      "scenario": "page2_next",
+      "rest_requests": 7,
+      "rest_response_bytes": 71289,
+      "wall_ms": 1485,
+      "requests": [
+        "GET categories",
+        "GET avatars",
+        "POST rpc/vocabulary_stats",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies"
+      ],
+      "rest_errors": [],
+      "clicked": true,
+      "requests_after_click": 2
+    },
+    {
+      "size": 1000,
+      "scenario": "home",
+      "rest_requests": 3,
+      "rest_response_bytes": 4077,
+      "wall_ms": 1386,
+      "requests": [
+        "GET avatars",
+        "GET categories",
+        "POST rpc/vocabulary_stats"
+      ],
+      "rest_errors": []
+    },
+    {
+      "size": 1000,
+      "scenario": "vocabulary_page1",
+      "rest_requests": 5,
+      "rest_response_bytes": 37684,
+      "wall_ms": 334,
+      "requests": [
+        "GET categories",
+        "GET avatars",
+        "POST rpc/vocabulary_stats",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies"
+      ],
+      "rest_errors": [],
+      "cards_rendered": 20
+    },
+    {
+      "size": 1000,
+      "scenario": "search_typing_tuan",
+      "rest_requests": 7,
+      "rest_response_bytes": 71023,
+      "wall_ms": 2112,
+      "requests": [
+        "GET categories",
+        "GET avatars",
+        "POST rpc/vocabulary_stats",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies"
+      ],
+      "rest_errors": [],
+      "requests_during_typing": 2,
+      "cards_rendered": 20
+    },
+    {
+      "size": 1000,
+      "scenario": "page2_next",
+      "rest_requests": 7,
+      "rest_response_bytes": 71290,
+      "wall_ms": 1429,
+      "requests": [
+        "GET categories",
+        "GET avatars",
+        "POST rpc/vocabulary_stats",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies"
+      ],
+      "rest_errors": [],
+      "clicked": true,
+      "requests_after_click": 2
+    },
+    {
+      "size": 10000,
+      "scenario": "home",
+      "rest_requests": 3,
+      "rest_response_bytes": 4079,
+      "wall_ms": 1360,
+      "requests": [
+        "GET categories",
+        "GET avatars",
+        "POST rpc/vocabulary_stats"
+      ],
+      "rest_errors": []
+    },
+    {
+      "size": 10000,
+      "scenario": "vocabulary_page1",
+      "rest_requests": 5,
+      "rest_response_bytes": 37688,
+      "wall_ms": 318,
+      "requests": [
+        "GET categories",
+        "GET avatars",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies",
+        "POST rpc/vocabulary_stats"
+      ],
+      "rest_errors": [],
+      "cards_rendered": 20
+    },
+    {
+      "size": 10000,
+      "scenario": "search_typing_tuan",
+      "rest_requests": 7,
+      "rest_response_bytes": 71029,
+      "wall_ms": 2060,
+      "requests": [
+        "GET avatars",
+        "GET categories",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies",
+        "POST rpc/vocabulary_stats",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies"
+      ],
+      "rest_errors": [],
+      "requests_during_typing": 2,
+      "cards_rendered": 20
+    },
+    {
+      "size": 10000,
+      "scenario": "page2_next",
+      "rest_requests": 7,
+      "rest_response_bytes": 71296,
+      "wall_ms": 1472,
+      "requests": [
+        "GET categories",
+        "GET avatars",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies",
+        "POST rpc/vocabulary_stats",
+        "POST rpc/vocabulary_page",
+        "GET vocabularies"
+      ],
+      "rest_errors": [],
+      "clicked": true,
+      "requests_after_click": 2
+    }
+  ]
+}

@@ -242,14 +242,29 @@
 
   /* ---------- My Learning (read-only view of the signed-in user's own progress) ---------- */
   function MyLearning(props) {
-    var words = props.words || [];
     var progress = props.progress || {}, favs = props.favs || [];
-    var learning = words.filter(function (w) { return progress[w.id] === "learning"; });
-    var learned = words.filter(function (w) { return progress[w.id] === "mastered"; });
-    var favWords = words.filter(function (w) { return favs.indexOf(w.id) !== -1; });
+    // V0.3.4.1: only the codes this user has are fetched (kanji and meaning), never the whole dataset.
+    var learningCodes = Object.keys(progress).filter(function (c) { return progress[c] === "learning"; }).sort();
+    var learnedCodes = Object.keys(progress).filter(function (c) { return progress[c] === "mastered"; }).sort();
+    var favCodes = favs.slice().sort();
+    var key = learningCodes.join(",") + "|" + learnedCodes.join(",") + "|" + favCodes.join(",");
+    var st = useState({ loading: true, error: null, byCode: {} }), view = st[0], setView = st[1];
+    useEffect(function () {
+      var alive = true;
+      var all = [].concat(learningCodes, learnedCodes, favCodes).filter(function (c, i, arr) { return arr.indexOf(c) === i; });
+      setView(function (s) { return Object.assign({}, s, { loading: true, error: null }); });
+      API.fetchWordSummaries(all)
+        .then(function (byCode) { if (alive) setView({ loading: false, error: null, byCode: byCode }); })
+        .catch(function (e) { if (alive) setView({ loading: false, error: (e && e.code) || "UNKNOWN", byCode: {} }); });
+      return function () { alive = false; };
+    }, [key]);
+    function pick(codes) {
+      return codes.map(function (c) { return view.byCode[c]; }).filter(Boolean);
+    }
     function list(title, arr) {
       return h("section", { className: "account-card" },
         h("h3", { className: "section-title" }, title + " (" + arr.length + ")"),
+        view.loading ? h("p", { className: "muted small" }, "Đang tải…") :
         arr.length ? h("ul", { className: "word-list" }, arr.map(function (w) {
           return h("li", { key: w.id }, h("strong", null, w.kanji), " — ", w.meaning);
         })) : h("p", { className: "muted small" }, "Chưa có từ nào."));
@@ -257,7 +272,8 @@
     return h("div", { className: "wrap account-page" },
       h("h2", null, "Học tập của tôi"),
       h("p", { className: "muted small" }, "Trạng thái do bạn tự ghi nhận. Không tạo điểm xếp hạng."),
-      list("Đang học", learning), list("Đã thuộc", learned), list("Yêu thích", favWords),
+      view.error && h("div", { className: "notice error", role: "alert" }, "Không tải được danh sách từ. Vui lòng thử lại."),
+      list("Đang học", pick(learningCodes)), list("Đã thuộc", pick(learnedCodes)), list("Yêu thích", pick(favCodes)),
       h("button", { className: "btn primary", type: "button", onClick: function () { props.go("vocabulary"); } }, "Mở IT語彙"));
   }
 

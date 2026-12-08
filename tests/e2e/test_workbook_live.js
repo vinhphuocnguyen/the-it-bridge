@@ -1,5 +1,5 @@
 // V0.3.4.0 — LIVE integration: real Postgres 16 + real PostgREST + the real app in headless Chrome.
-// Fresh database per run (never the deployed one). Migrations 0001..0005 are applied as shipped.
+// Fresh database per run (never the deployed one). Migrations 0001..0006 are applied as shipped.
 // Env: ITB_PG_ADMIN_URL (default postgres://postgres@127.0.0.1:5434/postgres), ITB_POSTGREST_BIN, CHROME_PATH.
 // Skips with NOT TESTED if Postgres, PostgREST or Chrome is unavailable.
 const path = require("path"); const fs = require("fs"); const crypto = require("crypto"); const { spawn } = require("child_process");
@@ -58,7 +58,7 @@ async function waitFor(fn, ms, what) {
     create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(coalesce(current_setting('request.jwt.claims', true), '{}')::json->>'sub', '')::uuid $$;
     grant usage on schema auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
     grant usage on schema public to authenticator;`);
-  for (const f of ["0001_v03_schema.sql", "0002_seed_v02.sql", "0003_admin_write.sql", "0004_v0331_membership.sql", "0005_v0340_bulk_import.sql"]) {
+  for (const f of ["0001_v03_schema.sql", "0002_seed_v02.sql", "0003_admin_write.sql", "0004_v0331_membership.sql", "0005_v0340_bulk_import.sql", "0006_v0341_read_paths.sql"]) {
     await db.query(fs.readFileSync(path.join(ROOT, "supabase/migrations", f), "utf8"));
   }
   await db.query(`insert into auth.users (id, email, raw_user_meta_data) values
@@ -401,7 +401,25 @@ async function waitFor(fn, ms, what) {
     reportAudit("admin import, mobile", await auditContrast(ap2));
     ok("layout: admin import, mobile (390px), no horizontal overflow", await noOverflow(ap2));
     await shot(ap2, "admin_import_mobile");
+    // V0.3.4.1 responsive: Bulk Import and the vocabulary list (with pager) at 360, 390, 768, 1024 and desktop.
+    for (const [label, vw, mobile] of [["360px", 360, true], ["768px", 768, false], ["1024px", 1024, false]]) {
+      await ap2.setViewport({ width: vw, height: 800, isMobile: mobile, deviceScaleFactor: 1 });
+      await new Promise((r) => setTimeout(r, 300));
+      ok("layout: admin import, " + label + ", no horizontal overflow", await noOverflow(ap2));
+      if (label === "360px") await shot(ap2, "admin_import_360");
+    }
+    await ap2.setViewport({ width: 1280, height: 900 });
     await ap2.close();
+    const vp = await newPage(tAdmin, ADMIN, "admin@test.local");
+    await vp.goto(BASE + "/#vocabulary", { waitUntil: "load" });
+    await waitFor(() => vp.evaluate(() => document.querySelectorAll("article.word").length > 0), 20000, "vocabulary cards");
+    for (const [label, vw, mobile] of [["360px", 360, true], ["390px", 390, true], ["768px", 768, false], ["1024px", 1024, false], ["desktop", 1280, false]]) {
+      await vp.setViewport({ width: vw, height: 800, isMobile: mobile, deviceScaleFactor: 1 });
+      await new Promise((r) => setTimeout(r, 300));
+      ok("layout: vocabulary list and pager, " + label + ", no horizontal overflow", await noOverflow(vp));
+    }
+    await shot(vp, "vocabulary_desktop");
+    await vp.close();
   } finally {
     await browser.close(); srv.close(); pgrst.kill("SIGTERM");
     await db.end();
