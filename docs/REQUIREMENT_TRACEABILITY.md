@@ -218,3 +218,9 @@ Covers sections 1–20 of the V0.3.3 requirements and BUG-001 to BUG-007 from th
 | UI-007 | Consistent outline SVG icons for nav items | IMPLEMENTED | spec §3 | none | smoke UI-007, Sakura accent check | PASS | — |
 | BRAND-LOGO | Official logo 64px, `public/assets/brand/logo.webp` | BLOCKED | spec §3 | none | test_assets | BLOCKED (file missing) | KI-48 |
 
+## V0.3.3.3 – Supabase integration hotfix
+
+| ID | Requirement | Status | Source | DB impact | Test | Actual result | Remaining issues |
+|---|---|---|---|---|---|---|---|
+| BUG-001 (PGRST201) | Vocabulary API loads all 10 items; related words attach to the correct source | IMPLEMENTED | docs/HOTFIX_V0.3.3.3.md | none | test_embed_hints (static, catalog, live PostgREST); browser check of IT語彙 and homepage | PASS locally (PostgREST 12.2.3 + PG 16.4, headless Chrome). Before the fix: HTTP 300, PGRST201, UI error. | KI-53, KI-54 |
+

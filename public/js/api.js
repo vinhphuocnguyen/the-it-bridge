@@ -77,7 +77,9 @@
   var WORD_SELECT = "id,code,word,reading,romaji,pos,meaning,usage,nuance,note,category_id,is_published,jlpt_level,deleted_at," +
     "vocabulary_examples(sentence_jp,sentence_vi,sort_order)," +
     "vocabulary_patterns(pattern_jp,meaning_vi,sort_order)," +
-    "related_words(word,reading,romaji,meaning,relation_type,example_jp,example_vi,nuance,sort_order," +
+    // V0.3.3.3 (PGRST201): related_words has two FKs to vocabularies. Outgoing related words (rows whose
+    // vocabulary_id is this word) must name the vocabulary_id FK explicitly; target_vocabulary_id is the other one.
+    "related_words!related_words_vocabulary_id_fkey(word,reading,romaji,meaning,relation_type,example_jp,example_vi,nuance,sort_order," +
     "target:vocabularies!related_words_target_vocabulary_id_fkey(code))";
 
   /* ---------- Public reads ---------- */

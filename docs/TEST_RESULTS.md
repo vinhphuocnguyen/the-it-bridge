@@ -166,3 +166,31 @@ Header height on phones is about 250px (KI-50).
 
 NOT RUN: visual review of each screen, Safari and Firefox, real devices, Supabase DEV, manual cases TC-RESP-M01..M03, TC-NAV-M01. Do not treat these as PASS.
 
+## V0.3.3.3 – Actual results (branch feature/v0.3.3.3, based on origin/main 4906ac4)
+
+Automated (`npm test`, exit 0, with `ITB_REST_URL=http://localhost:3000`):
+
+| Suite | Result |
+|---|---|
+| test_db / privileges / rpc / admin_write / seed / roundtrip / search / paging | 36 / 28 / 11 / 23 / 11 / PASS / 28 / 17 PASS, 0 FAIL |
+| test_membership / future_drafts / rollback / docs | 59 / 20 / 9 / 4 PASS, 0 FAIL |
+| test_assets | 11 PASS, 0 FAIL, 0 BLOCKED (logo present on origin/main) |
+| test_footer / test_account_ui | 63 / 66 PASS, 0 FAIL |
+| test_embed_hints (new) | 14 PASS, 0 FAIL, 0 NOT TESTED (live PostgREST run) |
+| smoke | ALL SMOKE PASS |
+
+Regression proof for PGRST201 (test_embed_hints run against the original `origin/main` api.js): 8 PASS, 5 FAIL. The failures are the bare embed and HTTP 300 with PGRST201.
+
+Integration (local, real software, not Supabase cloud):
+- PostgreSQL 16.4 with migrations 0001–0004 and seed 0002. PostgREST 12.2.3, anon role.
+- Original query: HTTP 300, PGRST201, both relationships listed.
+- Fixed query: HTTP 200, 10 rows, `Content-Range: 0-4/10` for a page of 5. Outgoing related counts equal the `vocabulary_id` foreign key counts (IT-0001:6, IT-0002:5, IT-0003:5, IT-0004:6, IT-0005..IT-0010: 5 each; total 52). Target-FK counts differ, which confirms the hint matters. Nested `target` resolves (IT-0008→IT-0009, IT-0009→IT-0008). Admin-style query returns 10 rows. Search by term returns IT-0001.
+- Headless Chrome, served with the local REST proxy: original code shows "Không tải được từ vựng." and 0 words. Fixed code shows 10 words, related sections (for example 乖離, 齟齬), and homepage statistics (10 IT vocabulary words, 52 related words; 0 of 10 learned because this is a guest session).
+
+NOT TESTED:
+- Supabase DEV and Production (cloud PostgREST, GoTrue, real JWT claims, real RLS as an authenticated member or admin).
+- Member and admin flows with a real session (progress, favourites, admin edit lists).
+- Cloudflare Pages deployment of V0.3.3.3.
+- Safari, Firefox, real phones.
+- Manual cases from earlier releases that depend on Supabase DEV (TC-MIG-M01, TC-ONB-M01/M02, TC-SYNC-M01, TC-AUTH-M01, TC-ROLL-M01, TC-RESP-M01..M03, TC-NAV-M01).
+

@@ -12,7 +12,7 @@
     "test:search": "node test_search_parity.js",
     "test:paging": "node test_api_paging.js",
     "test:ui": "node smoke.js",
-    "test": "npm run test:db && npm run test:privileges && npm run test:rpc && npm run test:admin-write && npm run test:seed && npm run test:roundtrip && npm run test:search && npm run test:paging && npm run test:membership && npm run test:future && npm run test:rollback && npm run test:docs && npm run test:assets && npm run test:footer && npm run test:account-ui && npm run test:ui",
+    "test": "npm run test:db && npm run test:privileges && npm run test:rpc && npm run test:admin-write && npm run test:seed && npm run test:roundtrip && npm run test:search && npm run test:paging && npm run test:membership && npm run test:future && npm run test:rollback && npm run test:docs && npm run test:assets && npm run test:footer && npm run test:account-ui && npm run test:embeds && npm run test:ui",
     "test:footer": "node test_footer.js",
     "test:membership": "node test_membership.js",
     "test:account-ui": "node test_account_ui.js",
@@ -20,7 +20,8 @@
     "test:rollback": "node test_rollback.js",
     "test:assets": "node test_assets.js",
     "test:docs": "node test_docs_sync.js",
-    "docs:gen": "node gen_docs.js"
+    "docs:gen": "node gen_docs.js",
+    "test:embeds": "node test_embed_hints.js"
   },
   "engines": {
     "node": ">=18"
