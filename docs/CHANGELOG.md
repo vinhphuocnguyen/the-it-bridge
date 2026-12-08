@@ -155,3 +155,21 @@ Branch `feature/v0.3.3.1`. Based on the V0.3.3 source. `main` is not changed. No
 - tests/smoke.js, tests/test_account_ui.js, tests/test_footer.js
 - docs/CHANGELOG.md, docs/TEST_RESULTS.md, docs/REQUIREMENT_TRACEABILITY.md, docs/KNOWN_ISSUES.md
 
+## V0.3.3.3 – Supabase Integration Hotfix
+
+### Fixed
+- BUG-001 (PGRST201): the vocabulary select embedded `related_words` without naming a foreign key. The table has two foreign keys to `vocabularies`, so PostgREST refused the query and the IT語彙 module showed "Không tải được từ vựng.". The outgoing embed now uses `related_words!related_words_vocabulary_id_fkey`. The target embed was already explicit. The response shape is unchanged.
+- Affects the public list, paged search, category filter, flashcards, homepage statistics and the admin list, which all share the same select string.
+
+### Tests
+- New `tests/test_embed_hints.js` (in `npm test` as `test:embeds`): checks the query text, the foreign-key catalog, and, when `ITB_REST_URL` is set, the live PostgREST response. Without that variable the live checks are reported as NOT TESTED.
+- Verified: the original query returns PGRST201 and the fixed query returns 10 rows. The test fails on the original code and passes on the fix.
+
+### Not changed
+- Database migrations, RLS, grants, foreign keys, vocabulary data, Supabase Auth, learning progress, favourites and the Japanese Light UI. No Production deployment.
+
+### Modified files
+- public/js/api.js
+- tests/test_embed_hints.js (new), tests/package.json
+- docs/HOTFIX_V0.3.3.3.md (new), docs/CHANGELOG.md, docs/TEST_RESULTS.md, docs/REQUIREMENT_TRACEABILITY.md, docs/KNOWN_ISSUES.md
+
