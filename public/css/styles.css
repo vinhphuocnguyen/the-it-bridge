@@ -3,11 +3,12 @@
    light palette so existing components follow the theme without per-rule edits. Green = synonyms, red = antonyms. */
 :root{
   /* V0.3.3.2 tokens */
-  --primary:#0284C7; --primary-dark:#0369A1; --light-blue:#E0F2FE;
+  /* --primary is the text and button colour: it must reach 4.5:1 against white (WCAG AA, BUG-UI-001). --brand is the V0.3.3.2 blue, kept for decorative use only. */
+  --primary:#0369A1; --primary-dark:#075985; --brand:#0284C7; --light-blue:#E0F2FE;
   --sakura:#F4A6B7; --sakura-bg:#FFF1F4; --washi:#FAF9F6; --surface:#FFFFFF;
   --text:#172B4D; --text-2:#64748B; --border:#E2E8F0; --gold:#D4AF37;
   /* legacy names, mapped to the light palette */
-  --navy:var(--text); --navy-2:var(--light-blue); --blue:var(--primary); --sky:var(--primary); --yellow:var(--gold);
+  --navy:var(--text); --navy-2:#2B4A6F; --blue:var(--primary); --sky:var(--brand); --yellow:var(--gold);
   --lightblue:var(--light-blue); --lightblue-2:#F5FAFE; --white:var(--surface);
   --ink:var(--text); --muted:var(--text-2); --line:var(--border);
   --syn:#2E7D5B; --syn-bg:#F1FAF5; --syn-line:#CDEBDA;
@@ -143,8 +144,8 @@ main{padding:20px 0 40px;min-height:70vh}
 .rel-head{width:100%;display:flex;align-items:center;gap:8px;background:transparent;border:0;padding:10px 12px;text-align:left;color:var(--ink);font-weight:700;font-size:14px}
 .rel-syn .rel-title{color:var(--syn)}
 .rel-ant .rel-title{color:var(--ant)}
-.rel-count{font-size:12px;font-weight:600;color:var(--muted);margin-left:auto}
-.chev{color:var(--muted);font-size:12px}
+.rel-count{font-size:12px;font-weight:600;color:#4E5F75;margin-left:auto} /* BUG-UI-001: 4.47:1 on the tinted box with --muted */
+.chev{color:#4E5F75;font-size:12px}
 .rel-body{display:flex;flex-direction:column;gap:8px;padding:0 10px 10px}
 .rel-item{background:#fff;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;border:1px solid}
 .rel-syn .rel-item{border-color:var(--syn-line)}
@@ -200,7 +201,7 @@ main{padding:20px 0 40px;min-height:70vh}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
 /* ---------- V0.3 additions: auth, admin, notices (same palette) ---------- */
-.nav-sep{width:1px;background:var(--navy-2);margin:6px 4px;flex:none}
+.nav-sep{width:1px;background:var(--light-blue);margin:6px 4px;flex:none}
 .notice{border-radius:10px;padding:10px 14px;font-size:14px;margin:0 0 12px;border:1px solid}
 .notice.info{background:var(--lightblue-2);border-color:var(--line);color:var(--navy)}
 .notice.ok{background:#F1FAF5;border-color:var(--syn-line);color:#1D5C41}

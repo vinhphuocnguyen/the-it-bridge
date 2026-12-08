@@ -64,6 +64,8 @@
       published: !!r.is_published,
       patterns: (r.vocabulary_patterns || []).slice().sort(bySort).map(function (p) { return { ja: p.pattern_jp, vi: p.meaning_vi }; }),
       example: ex ? { ja: ex.sentence_jp, vi: ex.sentence_vi } : { ja: "", vi: "" },
+      // V0.3.4.0: all examples, in sort order (the card used to show only the first).
+      examples: (r.vocabulary_examples || []).slice().sort(bySort).map(function (x) { return { ja: x.sentence_jp, vi: x.sentence_vi }; }),
       related: { syn: related(["SYNONYM"]), ant: related(["ANTONYM", "CONTRAST"]) },
       raw: {
         examples: (r.vocabulary_examples || []).slice().sort(bySort).map(function (x) { return { jp: x.sentence_jp, vi: x.sentence_vi }; }),
@@ -125,9 +127,15 @@
   }
 
   /* ---------- Auth ---------- */
+  // V0.3.4.0 (KI-59): one redirect source for sign-up confirmation, resend and password reset.
+  // It must match an entry under Authentication > URL Configuration in the Supabase dashboard.
+  function appRedirect() { return window.location.origin + window.location.pathname; }
+
   // Signup never reveals whether an email already has an account.
+  // V0.3.4.0 (KI-56): emailRedirectTo is passed explicitly, so the confirmation link returns to this app.
   function signUp(email, password, displayName) {
-    return sb().auth.signUp({ email: email, password: password, options: { data: { display_name: displayName } } })
+    return sb().auth.signUp({ email: email, password: password,
+        options: { data: { display_name: displayName }, emailRedirectTo: appRedirect() } })
       .then(function (res) {
         if (res.error) {
           if (res.error.status === 429) throw apiError("RATE_LIMIT", "Bạn thao tác quá nhanh. Vui lòng đợi vài phút rồi thử lại.");
@@ -144,6 +152,7 @@
       .then(function (res) {
         if (res.error) {
           if (res.error.status === 429) throw apiError("RATE_LIMIT", "Bạn thử đăng nhập quá nhiều lần. Vui lòng đợi vài phút.");
+          if (res.error.code === "email_not_confirmed") throw apiError("EMAIL_NOT_CONFIRMED", "Tài khoản chưa xác nhận email. Kiểm tra hộp thư (kể cả thư rác) hoặc gửi lại email xác nhận.");
           throw apiError("AUTH", "Email hoặc mật khẩu không đúng.");
         }
         return res.data.session;
@@ -206,10 +215,39 @@
       .then(function (res) { if (res.error) throw mapDbError(res.error); return true; });
   }
 
+  // V0.3.4.0 workbook import (migration 0005). The database validates all five sheets and writes in one transaction.
+  // mode: "skip" (default; existing codes and their child rows are left alone) or "update" (needs confirm = true).
+  function previewWorkbook(payload, mode) {
+    return sb().rpc("admin_preview_workbook", { p: payload, p_mode: mode || "skip" })
+      .then(function (res) { if (res.error) throw mapDbError(res.error); return res.data; });
+  }
+  function importWorkbook(payload, mode, confirm, fileName) {
+    return sb().rpc("admin_import_workbook", { p: payload, p_mode: mode || "skip", p_confirm: !!confirm, p_file_name: fileName || "" })
+      .then(function (res) { if (res.error) throw mapDbError(res.error); return res.data; });
+  }
+  // Admin-only (RLS). Newest first.
+  function fetchImportHistory(limit) {
+    return sb().from("import_history")
+      .select("id,created_at,mode,file_name,status,counts,inserted_codes,updated_codes,skipped_codes")
+      .order("created_at", { ascending: false })
+      .limit(limit || 20)
+      .then(function (res) { if (res.error) throw mapDbError(res.error); return res.data || []; });
+  }
+
+  // V0.3.4.0 (KI-57): resend the signup confirmation. Same response whether or not the account exists.
+  function resendConfirmation(email) {
+    return sb().auth.resend({ type: "signup", email: email, options: { emailRedirectTo: appRedirect() } })
+      .then(function (res) {
+        if (res.error && res.error.status === 429) throw apiError("RATE_LIMIT", "Bạn vừa yêu cầu gửi lại. Vui lòng đợi vài phút rồi thử lại.");
+        if (res.error) console.warn("[itb] resend failed:", res.error.status || "error");
+        return true;
+      });
+  }
+
   // Redirect target must be listed under Authentication > URL Configuration in the Supabase dashboard.
   // Returns the same result whether or not the account exists. Only rate limiting is reported.
   function requestPasswordReset(email, redirectTo) {
-    return sb().auth.resetPasswordForEmail(email, { redirectTo: redirectTo })
+    return sb().auth.resetPasswordForEmail(email, { redirectTo: redirectTo || appRedirect() })
       .then(function (res) {
         if (res.error && res.error.status === 429) throw apiError("RATE_LIMIT", "Bạn vừa gửi yêu cầu. Vui lòng đợi vài phút rồi thử lại.");
         if (res.error) console.warn("[itb] reset request failed:", res.error.status || "error");
@@ -299,8 +337,8 @@
   }
 
   // Password change from My Profile: the same reset email flow as Forgot Password.
-  function sendPasswordChangeEmail(email, redirectTo) {
-    return requestPasswordReset(email, redirectTo);
+  function sendPasswordChangeEmail(email) {
+    return requestPasswordReset(email, appRedirect());
   }
 
   window.ITB_API = {
@@ -310,7 +348,8 @@
     fetchPublishedWords: fetchPublishedWords,
     fetchVocabularyPage: fetchVocabularyPage,
     fetchCategories: fetchCategories,
-    signUp: signUp, signIn: signIn, signOut: signOut,
+    signUp: signUp, signIn: signIn, signOut: signOut, resendConfirmation: resendConfirmation, appRedirect: appRedirect,
+    previewWorkbook: previewWorkbook, importWorkbook: importWorkbook, fetchImportHistory: fetchImportHistory,
     getSession: getSession, onAuthChange: onAuthChange, fetchMyRole: fetchMyRole,
     fetchAllWordsForAdmin: fetchAllWordsForAdmin, setPublished: setPublished,
     saveWord: saveWord, softDeleteWord: softDeleteWord,

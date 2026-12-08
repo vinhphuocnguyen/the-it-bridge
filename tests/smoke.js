@@ -81,7 +81,7 @@ const M = path.join(ROOT, "supabase/migrations") + path.sep;
     ok("V0.3.3.2 Admin Portal not a header nav item", !navTexts.some(t => /Quản trị|Admin/i.test(t)));
     ok("V0.3.3.2 guest header uses ログイン with user icon", [...w.document.querySelectorAll("header .navbtn")].some(b => b.textContent.trim() === "ログイン" && !!b.querySelector("svg")));
     const css = fs.readFileSync(path.join(ROOT, "public/css/styles.css"), "utf8");
-    const tokens = { "--primary": "#0284C7", "--light-blue": "#E0F2FE", "--sakura": "#F4A6B7", "--sakura-bg": "#FFF1F4", "--washi": "#FAF9F6", "--surface": "#FFFFFF", "--text": "#172B4D", "--text-2": "#64748B", "--border": "#E2E8F0", "--gold": "#D4AF37" };
+    const tokens = { "--primary": "#0369A1", /* V0.3.4.0 BUG-UI-001: text/button colour, WCAG AA; the V0.3.3.2 blue is kept as --brand */ "--light-blue": "#E0F2FE", "--sakura": "#F4A6B7", "--sakura-bg": "#FFF1F4", "--washi": "#FAF9F6", "--surface": "#FFFFFF", "--text": "#172B4D", "--text-2": "#64748B", "--border": "#E2E8F0", "--gold": "#D4AF37" };
     const missing = Object.keys(tokens).filter(k => !new RegExp(k.replace(/-/g, "\\-") + ":" + tokens[k], "i").test(css));
     ok("V0.3.3.2 theme: all 10 design tokens declared in :root", missing.length === 0, "missing=" + missing.join(","));
     ok("V0.3.3.2 header background is white, not navy", /header\.top\{background:var\(--surface\)/.test(css) && !/header\.top\{background:var\(--navy\)/.test(css));
@@ -124,5 +124,8 @@ const M = path.join(ROOT, "supabase/migrations") + path.sep;
   ok("vocabulary cards visible after Support Us use", w.document.querySelectorAll(".word").length === 10, w.document.querySelectorAll(".word").length);
 
   console.log(results.join("\n"));
-  console.log(results.every(r => r.startsWith("PASS")) ? "\nALL SMOKE PASS" : "\nSOME FAILED");
+  const allPass = results.every(r => r.startsWith("PASS"));
+  console.log(allPass ? "\nALL SMOKE PASS" : "\nSOME FAILED");
+  // V0.3.4.0: a failing smoke check must fail the run (previously it printed SOME FAILED with exit code 0).
+  if (!allPass) process.exitCode = 1;
 })().catch(e => { console.error("ERROR", String(e.message).slice(0, 300)); process.exit(1); });

@@ -224,3 +224,35 @@ Covers sections 1–20 of the V0.3.3 requirements and BUG-001 to BUG-007 from th
 |---|---|---|---|---|---|---|---|
 | BUG-001 (PGRST201) | Vocabulary API loads all 10 items; related words attach to the correct source | IMPLEMENTED | docs/HOTFIX_V0.3.3.3.md | none | test_embed_hints (static, catalog, live PostgREST); browser check of IT語彙 and homepage | PASS locally (PostgREST 12.2.3 + PG 16.4, headless Chrome). Before the fix: HTTP 300, PGRST201, UI error. | KI-53, KI-54 |
 
+## V0.3.4.0 — Current traceability (final review)
+
+Full matrix with evidence: `docs/RELEASE_V0.3.4.0.md` §2. Only the current release is listed here; earlier draft rows were removed.
+
+| ID | Requirement | Status | Evidence | Remaining |
+|---|---|---|---|---|
+| IMP-01 | Import the five V1.1 sheets with exact names and headers | PASS | test_workbook_browser (field equality; LibreOffice copy) | Excel NOT TESTED (KI-71) |
+| IMP-02 | Validate all sheets before any write; errors name sheet and row | PASS | test_workbook, test_workbook_browser | — |
+| IMP-03 | Atomic parent and child import | PASS | test_workbook (forced failure) | — |
+| IMP-04 | Skip-existing is the default; no overwrite | PASS | test_workbook_live | — |
+| IMP-05 | Update mode requires explicit confirmation | PASS | test_workbook, test_workbook_live | — |
+| IMP-06 | Preview writes nothing | PASS | test_workbook, test_workbook_live | — |
+| IMP-07 | Duplicate detection | PASS | test_workbook | — |
+| IMP-08 | Import history, admin only (RLS) | PASS | test_workbook_live | — |
+| IMP-09 | Template download and reimport | PASS | test_workbook_browser | — |
+| IMP-10 | Authorization at database level | PASS | test_workbook_live (42501 for member and anon) | Cloud NOT TESTED (KI-62) |
+| IMP-11 | Batch and payload limits at database level | PASS | test_workbook §12 (over-limit cases, 2 MB, 500 boundary) | — |
+| IMP-12 | ZIP limits before decompression | PASS | test_workbook_browser (four fixtures) | — |
+| IMP-13 | Oversize file refused before reading | PASS | test_workbook_browser | — |
+| IMP-14 | Rollback keeps data | PASS | test_workbook | not run on a deployed DB (NOT TESTED) |
+| IMP-15 | Profiles, favourites, progress and UUIDs preserved | PASS | test_workbook_live | Cloud NOT TESTED |
+| CNT-01 | Every imported example shown | PASS | test_workbook_live (10 words, counts equal the workbook) | — |
+| CNT-02 | Every imported pattern and related word shown | PASS | test_workbook_live | — |
+| TTS-01 | Speak button on every Japanese learning item | PASS (wiring) | test_workbook_live (`lang = ja-JP`) | Audible NOT TESTED (KI-61) |
+| UI-001 | BUG-UI-001: text contrast WCAG AA 4.5:1 | PASS | test_workbook_live contrast audit, 7 screens | visual sign-off (release doc §3.3) |
+| UI-002 | Layouts without horizontal overflow, desktop and 390 px | PASS (emulated) | test_workbook_live | physical phones NOT TESTED |
+| UI-003 | Japanese Light UI preserved | PASS (review) | screenshots before and after | reviewer confirmation |
+| SEC-01 | ExcelJS and JSZip shipped versions audited | PASS with notes | release doc §6 | KI-66 |
+| AUTH-01 | Confirmation redirect and resend (KI-56, KI-57) | PASS static | test_auth_flow | live NOT TESTED (KI-60) |
+| AUTH-02 | Clear unconfirmed-account message (KI-58) | PASS static | test_auth_flow | live NOT TESTED (KI-60) |
+| AUTH-03 | One redirect source (KI-59) | PASS static | test_auth_flow | Dashboard allowlist to confirm |
+| PAL-01 | V0.3.3.2 palette tokens still declared | PASS | test_footer F-14, smoke | `--primary` changed to AA value (documented) |

@@ -80,4 +80,30 @@ Kiểm thử bố cục trên điện thoại và PC, mở liên kết mạng x�
 | KI-52 | L | Các màn hình khác (Login, Profile, Admin, Support Us modal, Coming Soon) chỉ được kế thừa bảng màu qua biến CSS, chưa được rà soát từng màn hình bằng mắt. | Rà soát thủ công và ghi kết quả vào TEST_RESULTS.md. |
 | KI-53 | H | PGRST201 (embedding ambiguity) đã sửa trong V0.3.3.3. Đã kiểm chứng trên PostgREST 12.2.3 + PostgreSQL 16.4 cục bộ và trên trình duyệt với PostgREST cục bộ. Chưa kiểm chứng trên Supabase DEV hoặc Production (GoTrue, JWT thật, cấu hình dự án). | Chạy `ITB_REST_URL=<DEV> npm test` trong tests/ với anon key trên DEV trước khi deploy Production. |
 | KI-54 | M | Test embed trước đây không so sánh query với FK thật. `smoke.js` mock dữ liệu lồng nhau nên không phát hiện PGRST201. | Đã thêm `test_embed_hints.js`. Bổ sung kiểm tra live trên DEV khi có cấu hình. |
+| KI-55 | M | [V0.3.4.0: ĐÃ XỬ LÝ trong code và kiểm thử; PASS trên PGlite, Postgres/PostgREST cục bộ và Chrome headless với file thật Vocabulary Master V1.1 (10 từ, 30 ví dụ, 30 mẫu câu, 12 từ liên quan, 6 danh mục). Chưa chạy trên DEV Supabase Cloud và chưa chạy trên Production.] Trình import Excel 5 sheet đã có cho admin, gồm preview, bỏ qua từ đã có (mặc định), cập nhật có xác nhận, lịch sử import và tải file mẫu. | Chạy các bước trong `docs/RELEASE_V0.3.4.0.md` mục 4 trên DEV. Production chỉ sau khi có phê duyệt rõ ràng. Chi tiết KI-61 đến KI-71 trong release notes. |
+| KI-56 | H | [V0.3.4.0: ĐÃ SỬA trong code — emailRedirectTo; kiểm chứng trực tiếp trên Supabase Cloud: NOT TESTED] Đăng ký không truyền `emailRedirectTo`. Link xác nhận email đi theo Site URL cấu hình trên Supabase Dashboard. Nếu Site URL sai, người dùng xác nhận xong vào sai trang. | Thêm `emailRedirectTo` = origin + pathname (kèm allowlist trong Dashboard). Kiểm tra Site URL và Redirect URLs trên DEV và Production. |
+| KI-57 | M | [V0.3.4.0: ĐÃ SỬA trong code — nút gửi lại (đăng ký và đăng nhập); kiểm chứng trực tiếp: NOT TESTED] Không có chức năng gửi lại email xác nhận (không gọi `auth.resend`). Thông báo sau đăng ký chỉ yêu cầu kiểm tra email. | Thêm nút "Gửi lại email xác nhận" dùng `auth.resend({type:'signup'})`, có xử lý rate limit. |
+| KI-58 | M | [V0.3.4.0: ĐÃ SỬA trong code — map email_not_confirmed; kiểm chứng trực tiếp: NOT TESTED] Đăng nhập tài khoản chưa xác nhận báo "Email hoặc mật khẩu không đúng." vì không map lỗi `email_not_confirmed`. Người dùng không biết cần xác nhận email. | Map `email_not_confirmed` sang thông báo rõ ràng kèm nút gửi lại (KI-57). |
+| KI-59 | L | [V0.3.4.0: ĐÃ SỬA trong code — appRedirect() dùng chung; cần đưa URL vào Redirect URLs trên Dashboard] Hai đường reset mật khẩu dùng hai redirect khác nhau: app.js dùng origin+pathname, account.js dùng thêm "#reset". Cả hai phải nằm trong allowlist. | Thống nhất một hằng số redirect. Route "reset" đã được kích hoạt bởi sự kiện PASSWORD_RECOVERY. |
+| KI-60 | H | [V0.3.4.0: CHƯA GIẢI QUYẾT — chờ kiểm chứng Supabase Cloud (đăng ký, email, link, gửi lại, reset); NOT TESTED] Luồng xác nhận email, gửi lại, redirect và SMTP chưa được kiểm chứng: không có GoTrue/SMTP cục bộ. | Kiểm tra thủ công trên DEV (TC-AUTH-M01 mở rộng): đăng ký, nhận email, bấm link, gửi lại, reset mật khẩu. |
 
+| KI-61 | M | [V0.3.4.0: NOT TESTED] Audible Japanese TTS. Headless Chrome has no ja-JP voice. Wiring verified (utterance text and lang ja-JP) for word, example, pattern and related example. | Verify with sound on a device with a Japanese voice before sign-off. |
+
+| KI-62 | H | [V0.3.4.0: NOT TESTED] Import on Supabase Cloud DEV has not been run. | Run docs/RELEASE_V0.3.4.0.md section 4 on DEV. |
+
+| KI-63 | M | [V0.3.4.0] Failed imports are not written to import_history; only committed imports are recorded. The UI shows the error. | Add an error log if audit of rejected files is required. |
+
+| KI-64 | M | [V0.3.4.0] Update mode replaces child rows only for sheets that contain rows for that code. Omitting a sheet does not clear old children. | Document for admins; add an explicit clear option if needed. |
+
+| KI-65 | L | [V0.3.4.0] Namespace rewrite covers only the SpreadsheetML main prefix. Other packaging may still fail to parse; the UI reports that the file could not be read. | Report such files. |
+
+| KI-66 | M | [V0.3.4.0 final: ĐÃ AUDIT] Shipped ExcelJS 4.4.0 tree: npm audit lists unzipper, archiver, glob, rimraf and uuid advisories. Unzipper, archiver and glob are absent from the browser bundle. The only uuid call is `uuid.v1`; the advisory concerns v3/v5/v6 with a buffer, so it is not reachable. JSZip 3.10.1 tree: 0 advisories. | Re-run the audit at each ExcelJS upgrade. Do not upgrade to an ExcelJS major without a new test run. |
+
+| KI-68 | L | [V0.3.4.0] React, React DOM and supabase-js are still loaded from CDNs in production (unchanged architecture). | Decide on self-hosting in a later release. |
+
+| KI-69 | L | [V0.3.4.0] test:roundtrip exits 0 but prints no count. | Add a count line. |
+
+| KI-70 | L | [V0.3.4.0 final: ĐÃ TEST] Batch limits (50/500/2000/2000/1000 rows), the 2 MB payload and the ZIP limits are tested. | None. |
+
+| KI-71 | M | [V0.3.4.0 final: MỘT PHẦN] A LibreOffice-saved copy of the V1.1 workbook parses and equals the independent reader output (PASS). Microsoft Excel and Google Sheets output: NOT TESTED. | Test with files saved by Excel and by Google Sheets. |
+| KI-72 | L | [V0.3.4.0 final: ĐÃ SỬA] `smoke.js` printed SOME FAILED with exit code 0. It now exits 1 when a check fails. | None. |

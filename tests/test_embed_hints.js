@@ -68,12 +68,15 @@ function wordSelect() {
       const body = await res.json().catch(() => null);
       ok("live: HTTP 200 from PostgREST", res.status === 200, "status=" + res.status);
       ok("live: no PGRST201 in response", !(body && body.code === "PGRST201"), JSON.stringify(body).slice(0, 160));
-      ok("live: all 10 vocabulary items load", Array.isArray(body) && body.length === 10, "rows=" + (Array.isArray(body) ? body.length : "n/a"));
+      // The live database may hold extra rows (imports, drafts). Check the 10 seed words by code and count.
+      const seedCodes = outgoing.map(r => r.code);
+      const apiCodes = Array.isArray(body) ? body.map(v => v.code) : [];
+      ok("live: all 10 seed vocabulary items load", seedCodes.every(c => apiCodes.includes(c)), "missing=" + seedCodes.filter(c => !apiCodes.includes(c)).join(","));
       if (Array.isArray(body)) {
         const sqlCounts = Object.fromEntries(outgoing.map(r => [r.code, r.c]));
         const apiCounts = Object.fromEntries(body.map(v => [v.code, (v.related_words || []).length]));
-        ok("live: related words attach to their source word (counts match outgoing FK)",
-           Object.keys(sqlCounts).every(k => sqlCounts[k] === apiCounts[k]), JSON.stringify({ sqlCounts, apiCounts }));
+        ok("live: related words attach to their source word (counts match outgoing FK for seed words)",
+           seedCodes.every(k => sqlCounts[k] === apiCounts[k]), JSON.stringify({ sqlCounts, apiCounts }));
       }
     } catch (e) { ok("live: PostgREST reachable", false, e.message); }
   }
