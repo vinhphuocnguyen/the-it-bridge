@@ -12,7 +12,7 @@
     "test:search": "node test_search_parity.js",
     "test:paging": "node test_api_paging.js",
     "test:ui": "node smoke.js",
-    "test": "npm run test:db && npm run test:privileges && npm run test:rpc && npm run test:admin-write && npm run test:seed && npm run test:roundtrip && npm run test:search && npm run test:paging && npm run test:membership && npm run test:future && npm run test:rollback && npm run test:docs && npm run test:assets && npm run test:footer && npm run test:account-ui && npm run test:embeds && npm run test:import && npm run test:workbook && npm run test:workbook-browser && npm run test:workbook-live && npm run test:auth && npm run test:ui",
+    "test": "npm run test:db && npm run test:privileges && npm run test:rpc && npm run test:admin-write && npm run test:seed && npm run test:roundtrip && npm run test:search && npm run test:paging && npm run test:membership && npm run test:future && npm run test:rollback && npm run test:docs && npm run test:assets && npm run test:footer && npm run test:account-ui && npm run test:embeds && npm run test:import && npm run test:workbook && npm run test:workbook-browser && npm run test:workbook-live && npm run test:auth && npm run test:ui && npm run test:v0341-read",
     "test:footer": "node test_footer.js",
     "test:membership": "node test_membership.js",
     "test:account-ui": "node test_account_ui.js",
@@ -26,7 +26,8 @@
     "test:auth": "node test_auth_flow.js",
     "test:workbook": "node test_workbook_import.js",
     "test:workbook-browser": "node e2e/test_workbook_browser.js",
-    "test:workbook-live": "node e2e/test_workbook_live.js"
+    "test:workbook-live": "node e2e/test_workbook_live.js",
+    "test:v0341-read": "node test_v0341_read_security.js"
   },
   "engines": {
     "node": ">=18"

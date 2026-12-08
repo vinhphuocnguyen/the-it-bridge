@@ -18,7 +18,7 @@ const lit = (v) => "'" + JSON.stringify(v).replace(/'/g, "''") + "'::jsonb";
     create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}'::jsonb, created_at timestamptz default now());
     create function auth.uid() returns uuid language sql stable as $$ select nullif(coalesce(current_setting('request.jwt.claims', true), '{}')::json->>'sub', '')::uuid $$;
     grant usage on schema auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;`);
-  for (const f of ["0001_v03_schema.sql", "0002_seed_v02.sql", "0003_admin_write.sql", "0004_v0331_membership.sql", "0005_v0340_bulk_import.sql"])
+  for (const f of ["0001_v03_schema.sql", "0002_seed_v02.sql", "0003_admin_write.sql", "0004_v0331_membership.sql", "0005_v0340_bulk_import.sql", "0006_v0341_read_paths.sql"])
     await db.exec(fs.readFileSync(path.join(M, f), "utf8"));
 
   const ADMIN = "00000000-0000-0000-0000-00000000000a", MEMBER = "00000000-0000-0000-0000-00000000000b";

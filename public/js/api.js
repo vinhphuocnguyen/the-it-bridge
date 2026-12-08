@@ -85,40 +85,95 @@
     "target:vocabularies!related_words_target_vocabulary_id_fkey(code))";
 
   /* ---------- Public reads ---------- */
-  function fetchPublishedWords() {
-    return sb().from("vocabularies").select(WORD_SELECT)
-      .is("deleted_at", null).eq("is_published", true)
-      .order("code", { ascending: true })
-      .then(function (res) {
-        if (res.error) throw mapDbError(res.error);
-        return res.data.map(mapWord);
-      });
+  // V0.3.4.1: there is no full-dataset fetch. Pages come from runVocabularyPage; the helpers below
+  // fetch only what one screen needs (counts, the codes of the signed-in user, a single id lookup).
+  var CHUNK = 100; // codes or ids per request, keeps URLs well below server limits
+
+  function inChunks(items, fn) {
+    var parts = [];
+    for (var i = 0; i < items.length; i += CHUNK) parts.push(items.slice(i, i + CHUNK));
+    return Promise.all(parts.map(fn)).then(function (rs) { return [].concat.apply([], rs); });
   }
 
-  // Server-side paging (V0.3.2). Search runs on search_text (folded, see fold_vi in 0001).
-  // opts: { search, category, include (codes or null), exclude (codes or null), page, pageSize }
-  // include/exclude come from LocalStorage favourites and progress, which only the browser knows.
+  // Home and header counts. One RPC: totals plus the mastered/learning counts for the codes sent.
+  function fetchVocabularyStats(mastered, learning) {
+    return Promise.resolve().then(function () {
+      return sb().rpc("vocabulary_stats", { p_mastered: mastered || null, p_learning: learning || null })
+        .then(function (res) {
+          if (res.error) throw mapDbError(res.error);
+          var d = res.data || {};
+          return { total: d.total || 0, related: d.related || 0, mastered: d.mastered || 0, learning: d.learning || 0 };
+        });
+    });
+  }
+
+  // My Learning: kanji and meaning for the given codes only (published, not deleted).
+  function fetchWordSummaries(codes) {
+    if (!codes.length) return Promise.resolve({});
+    return inChunks(codes, function (part) {
+      return sb().from("vocabularies").select("code,word,meaning").in("code", part)
+        .eq("is_published", true).is("deleted_at", null)
+        .then(function (res) { if (res.error) throw mapDbError(res.error); return res.data; });
+    }).then(function (rows) {
+      var out = {};
+      rows.forEach(function (r) { out[r.code] = { id: r.code, kanji: r.word, meaning: r.meaning }; });
+      return out;
+    });
+  }
+
+  // Sync: vocabulary uuid -> code for the given uuids (published only, as before).
+  function fetchCodesByIds(ids) {
+    if (!ids.length) return Promise.resolve({});
+    return inChunks(ids, function (part) {
+      return sb().from("vocabularies").select("id,code").in("id", part)
+        .eq("is_published", true).is("deleted_at", null)
+        .then(function (res) { if (res.error) throw mapDbError(res.error); return res.data; });
+    }).then(function (rows) {
+      var out = {};
+      rows.forEach(function (r) { out[r.id] = r.code; });
+      return out;
+    });
+  }
+
+  // Writes need the uuid of a code that is not on screen yet (for example, favourited on another device).
+  function fetchDbIdForCode(code) {
+    return sb().from("vocabularies").select("id").eq("code", code)
+      .eq("is_published", true).is("deleted_at", null).limit(1)
+      .then(function (res) { if (res.error) throw mapDbError(res.error); return res.data[0] ? res.data[0].id : null; });
+  }
+
+  // Server-side paging (V0.3.2, V0.3.4.1). Everything runs inside a promise, so a missing config becomes a rejected promise.
   function fetchVocabularyPage(opts) {
-    // Everything runs inside a promise so a missing config becomes a rejected promise, not a render crash.
     return Promise.resolve().then(function () { return runVocabularyPage(opts); });
   }
 
+  // V0.3.4.1: paging, folding, search and filters run in the vocabulary_page RPC (migration 0006).
+  // It returns the codes of one page plus the total; children are fetched only for those codes.
+  // Out-of-range pages are clamped server-side; the returned page is the page actually shown.
   function runVocabularyPage(opts) {
     var pageSize = opts.pageSize || 20, page = opts.page || 1;
-    if (opts.include && opts.include.length === 0) return { rows: [], total: 0 };
-    var qb = sb().from("vocabularies").select(WORD_SELECT, { count: "exact" })
-      .eq("is_published", true).is("deleted_at", null);
-    var s = window.ITB_UTILS && opts.search ? window.ITB_UTILS.fold(opts.search).replace(/[%_*,()\\]/g, " ").trim() : "";
-    if (s) qb = qb.ilike("search_text", "%" + s + "%");
-    if (opts.category && opts.category !== "all") qb = qb.eq("category_id", opts.category);
-    if (opts.include) qb = qb.in("code", opts.include);
-    if (opts.exclude && opts.exclude.length) qb = qb.not("code", "in", "(" + opts.exclude.join(",") + ")");
-    var from = (page - 1) * pageSize;
-    return qb.order("code", { ascending: true }).range(from, from + pageSize - 1)
-      .then(function (res) {
-        if (res.error) throw mapDbError(res.error);
-        return { rows: res.data.map(mapWord), total: res.count || 0 };
-      });
+    var args = {
+      p_search: (opts.search || "").trim() || null,
+      p_category: opts.category && opts.category !== "all" ? opts.category : null,
+      p_jlpt: opts.jlpt && opts.jlpt !== "all" ? opts.jlpt : null,
+      p_include: opts.include || null,
+      p_exclude: opts.exclude && opts.exclude.length ? opts.exclude : null,
+      p_page: page,
+      p_page_size: pageSize
+    };
+    return sb().rpc("vocabulary_page", args).then(function (meta) {
+      if (meta.error) throw mapDbError(meta.error);
+      var info = meta.data || {}, codes = info.codes || [];
+      var head = { total: info.total || 0, totalPages: info.total_pages || 1, page: info.page || 1 };
+      if (!codes.length) return Object.assign({ rows: [] }, head);
+      return sb().from("vocabularies").select(WORD_SELECT)
+        .in("code", codes).eq("is_published", true).is("deleted_at", null)
+        .order("code", { ascending: true })
+        .then(function (res) {
+          if (res.error) throw mapDbError(res.error);
+          return Object.assign({ rows: res.data.map(mapWord) }, head);
+        });
+    });
   }
 
   function fetchCategories() {
@@ -345,7 +400,8 @@
     isConfigured: isConfigured,
     mapWord: mapWord,            // exported for tests
     mapDbError: mapDbError,
-    fetchPublishedWords: fetchPublishedWords,
+    fetchVocabularyStats: fetchVocabularyStats, fetchWordSummaries: fetchWordSummaries,
+    fetchCodesByIds: fetchCodesByIds, fetchDbIdForCode: fetchDbIdForCode,
     fetchVocabularyPage: fetchVocabularyPage,
     fetchCategories: fetchCategories,
     signUp: signUp, signIn: signIn, signOut: signOut, resendConfirmation: resendConfirmation, appRedirect: appRedirect,

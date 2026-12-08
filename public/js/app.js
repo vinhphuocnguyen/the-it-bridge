@@ -1,12 +1,11 @@
 /* THE IT BRIDGE — UI (V0.3). Data goes through window.ITB_API only. */
 (function () {
   var h = React.createElement;
-  var useState = React.useState, useEffect = React.useEffect, useMemo = React.useMemo;
+  var useState = React.useState, useEffect = React.useEffect, useMemo = React.useMemo, useRef = React.useRef;
   var U = window.ITB_UTILS;
   var API = window.ITB_API;
   var ITB_ACCOUNT = window.ITB_ACCOUNT;
   var PAGE_SIZE = U.PAGE_SIZE;
-  var DECK_LIMIT = 500; // flashcard deck cap (V0.3.2), see docs/KNOWN_ISSUES.md
 
   // Header navigation (V0.3.3.2, UI-001/UI-007): exactly six items, Japanese labels, outline icons.
   // Only IT語彙 is active. Route ids are unchanged so existing links and tests keep working.
@@ -84,10 +83,23 @@
       }));
   }
 
+  // V0.3.4.1: numbered pages around the current page (window of 5), plus previous/next.
   function Pager(props) {
     if (props.pages <= 1) return null;
+    var from = Math.max(1, Math.min(props.page - 2, props.pages - 4));
+    var to = Math.min(props.pages, from + 4);
+    var nums = [];
+    for (var p = from; p <= to; p++) nums.push(p);
     return h("nav", { className: "pager", "aria-label": "Phân trang" },
       h("button", { className: "btn ghost small", disabled: props.page <= 1, onClick: function () { props.setPage(props.page - 1); } }, "← Trước"),
+      nums.map(function (n) {
+        return h("button", {
+          key: n, className: "btn ghost small" + (n === props.page ? " on" : ""),
+          "aria-current": n === props.page ? "page" : undefined,
+          "aria-label": "Trang " + n,
+          onClick: function () { props.setPage(n); }
+        }, String(n));
+      }),
       h("span", { className: "muted small" }, "Trang " + props.page + " / " + props.pages),
       h("button", { className: "btn ghost small", disabled: props.page >= props.pages, onClick: function () { props.setPage(props.page + 1); } }, "Sau →"));
   }
@@ -105,9 +117,7 @@
   /* ---------- Related vocabulary ---------- */
   function RelatedItem(props) {
     var item = props.item;
-    var target = props.words.filter(function (w) {
-      return item.link ? w.id === item.link : w.kanji === item.ja;
-    })[0];
+    var target = item.link; // target code from the embedded select; empty when the target is not visible
     var isAnt = props.tone === "ant";
     return h("div", { className: "rel-item" },
       h("div", { className: "rel-top" },
@@ -124,8 +134,8 @@
         h("div", { className: "vi" }, item.example.vi)),
       h("div", { className: "actions" },
         h(SpeakBtn, { text: item.kana, label: "Nghe từ", small: true }),
-        target && h("button", { className: "btn ghost small", onClick: function () { props.onOpenWord(target.kanji); } },
-          "Mở bài " + target.id + " →")));
+        target && h("button", { className: "btn ghost small", onClick: function () { props.onOpenWord(item.ja); } },
+          "Mở bài " + target + " →")));
   }
 
   function RelatedSection(props) {
@@ -138,7 +148,7 @@
         h("span", { className: "chev" }, open ? "▴" : "▾")),
       open && h("div", { className: "rel-body" },
         props.items.map(function (it, i) {
-          return h(RelatedItem, { key: i, item: it, tone: props.tone, words: props.words, onOpenWord: props.onOpenWord });
+          return h(RelatedItem, { key: i, item: it, tone: props.tone, onOpenWord: props.onOpenWord });
         })));
   }
 
@@ -178,8 +188,8 @@
         h("button", { className: "btn ghost" + (props.fav ? " fav-on" : ""), onClick: props.onFav, "aria-pressed": props.fav },
           props.fav ? "♥ Đã lưu" : "♡ Lưu")),
       h("div", { className: "related" },
-        h(RelatedSection, { tone: "syn", title: "類義語 · Từ đồng nghĩa", items: w.related.syn, words: props.words, onOpenWord: props.onOpenWord }),
-        h(RelatedSection, { tone: "ant", title: "対義語 · Từ trái nghĩa", items: w.related.ant, words: props.words, onOpenWord: props.onOpenWord })));
+        h(RelatedSection, { tone: "syn", title: "類義語 · Từ đồng nghĩa", items: w.related.syn, onOpenWord: props.onOpenWord }),
+        h(RelatedSection, { tone: "ant", title: "対義語 · Từ trái nghĩa", items: w.related.ant, onOpenWord: props.onOpenWord })));
   }
 
   function FlashCard(props) {
@@ -217,7 +227,10 @@
   /* ---------- Vocabulary page (public, DB-backed) ---------- */
   function Vocabulary(props) {
     var categories = props.categories, favs = props.favs, progress = props.progress;
+    // qIn is what the user typed; q is the debounced value (300 ms) that the server query uses.
+    var qInS = useState(""), qIn = qInS[0], setQIn = qInS[1];
     var qS = useState(""), q = qS[0], setQ = qS[1];
+    var jlS = useState("all"), jlpt = jlS[0], setJlpt = jlS[1];
     var catS = useState("all"), category = catS[0], setCategory = catS[1];
     var stS = useState("all"), statusF = stS[0], setStatusF = stS[1];
     var favS = useState("all"), favF = favS[0], setFavF = favS[1];
@@ -228,7 +241,6 @@
     var seedS = useState(0), seed = seedS[0], setSeed = seedS[1];
     var tickS = useState(0), tick = tickS[0], setTick = tickS[1];
     var listS = useState({ rows: [], total: 0, loading: true, error: null }), list = listS[0], setList = listS[1];
-    var deckS = useState({ rows: [] }), deck = deckS[0], setDeck = deckS[1];
 
     function statusOf(id) { return progress[id] || "new"; }
 
@@ -245,50 +257,61 @@
 
     function resetView() { setPage(1); setIdx(0); setFlipped(false); }
 
-    // List mode: one server page at a time.
+    // Debounce: the server query runs 300 ms after the last keystroke, and a new search resets to page 1.
     useEffect(function () {
-      if (mode !== "list") return undefined;
+      var t = setTimeout(function () {
+        if (qIn !== q) { setQ(qIn); setPage(1); setIdx(0); setFlipped(false); }
+      }, 300);
+      return function () { clearTimeout(t); };
+    }, [qIn]);
+
+    // List and flashcard modes: one server page (20 records) at a time. A stale response never overwrites a newer one.
+    useEffect(function () {
       var alive = true;
       setList(function (s) { return Object.assign({}, s, { loading: true, error: null }); });
-      API.fetchVocabularyPage({ search: q, category: category, include: include, exclude: exclude, page: page, pageSize: PAGE_SIZE })
-        .then(function (r) { if (alive) setList({ rows: r.rows, total: r.total, loading: false, error: null }); })
+      API.fetchVocabularyPage({ search: q, category: category, jlpt: jlpt, include: include, exclude: exclude, page: page, pageSize: PAGE_SIZE })
+        .then(function (r) {
+          if (!alive) return;
+          if (props.onRows) props.onRows(r.rows);
+          setList({ rows: r.rows, total: r.total, totalPages: r.totalPages, loading: false, error: null });
+          // The server clamps out-of-range pages; follow it so the pager shows the page actually displayed.
+          if (r.page !== page) setPage(r.page);
+        })
         .catch(function (x) { if (alive) setList({ rows: [], total: 0, loading: false, error: x.code || "UNKNOWN" }); });
       return function () { alive = false; };
-    }, [mode, q, category, incKey, excKey, page, tick]);
+    }, [mode, q, category, jlpt, incKey, excKey, page, tick]);
 
-    // Flashcard mode: loads the filtered set once (capped at DECK_LIMIT, see docs/KNOWN_ISSUES.md).
-    useEffect(function () {
-      if (mode !== "card") return undefined;
-      var alive = true;
-      setList(function (s) { return Object.assign({}, s, { loading: true, error: null }); });
-      API.fetchVocabularyPage({ search: q, category: category, include: include, exclude: exclude, page: 1, pageSize: DECK_LIMIT })
-        .then(function (r) { if (alive) { setDeck({ rows: r.rows }); setList({ rows: r.rows, total: r.total, loading: false, error: null }); } })
-        .catch(function (x) { if (alive) setList({ rows: [], total: 0, loading: false, error: x.code || "UNKNOWN" }); });
-      return function () { alive = false; };
-    }, [mode, q, category, incKey, excKey, tick]);
-
-    var cards = useMemo(function () { return seed ? U.shuffle(deck.rows) : deck.rows; }, [deck.rows, seed]);
-    var pages = Math.max(1, Math.ceil(list.total / PAGE_SIZE));
+    // Flashcards use the same 20-record pages as the list. Shuffle reorders only the current page.
+    var cards = useMemo(function () { return seed ? U.shuffle(list.rows) : list.rows; }, [list.rows, seed]);
+    var pages = Math.max(1, list.totalPages || Math.ceil(list.total / PAGE_SIZE));
     var curPage = Math.min(page, pages);
     var cur = Math.min(idx, Math.max(cards.length - 1, 0));
     var favCount = favs.length;
-    var hasFilter = !!q || category !== "all" || statusF !== "all" || favF !== "all";
+    var hasFilter = !!q || category !== "all" || jlpt !== "all" || statusF !== "all" || favF !== "all";
 
+    // Flashcard navigation crosses page boundaries: the next page loads when the last card is passed.
+    function cardNext() {
+      if (cur + 1 < cards.length) { setIdx(cur + 1); setFlipped(false); return; }
+      if (curPage < pages) { setPage(curPage + 1); setIdx(0); setFlipped(false); }
+    }
+    function cardPrev() {
+      if (cur > 0) { setIdx(cur - 1); setFlipped(false); return; }
+      if (curPage > 1) { setPage(curPage - 1); setIdx(PAGE_SIZE - 1); setFlipped(false); }
+    }
     useEffect(function () {
       if (mode !== "card" || cards.length === 0) return undefined;
-      var n = cards.length;
       function onKey(e) {
         if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-        if (e.key === "ArrowRight") { setIdx((cur + 1) % n); setFlipped(false); }
-        else if (e.key === "ArrowLeft") { setIdx((cur - 1 + n) % n); setFlipped(false); }
+        if (e.key === "ArrowRight") cardNext();
+        else if (e.key === "ArrowLeft") cardPrev();
         else if (e.key === " ") { e.preventDefault(); setFlipped(function (f) { return !f; }); }
       }
       window.addEventListener("keydown", onKey);
       return function () { window.removeEventListener("keydown", onKey); };
-    }, [mode, cards.length, cur]);
+    }, [mode, cards.length, cur, curPage, pages]);
 
     function openWord(kanji) {
-      setQ(kanji); setCategory("all"); setStatusF("all"); setFavF("all");
+      setQIn(kanji); setQ(kanji); setJlpt("all"); setCategory("all"); setStatusF("all"); setFavF("all");
       setMode("list"); setSeed(0); resetView();
       try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {}
     }
@@ -316,7 +339,7 @@
       body = h("div", null,
         h("div", { className: "list" }, list.rows.map(function (w) {
           return h(WordCard, {
-            key: w.id, w: w, categories: categories, words: props.words, fav: favs.indexOf(w.id) !== -1, status: statusOf(w.id),
+            key: w.id, w: w, categories: categories, fav: favs.indexOf(w.id) !== -1, status: statusOf(w.id),
             onFav: function () { props.toggleFav(w.id); },
             onStatus: function (s) { props.setStatus(w.id, s); },
             onOpenWord: openWord
@@ -326,12 +349,12 @@
     } else {
       var w = cards[cur];
       body = w ? h(FlashCard, {
-        w: w, categories: categories, pos: cur + 1, total: cards.length, flipped: flipped,
+        w: w, categories: categories, pos: (curPage - 1) * PAGE_SIZE + cur + 1, total: list.total, flipped: flipped,
         status: statusOf(w.id),
         onStatus: function (s) { props.setStatus(w.id, s); },
         onFlip: function () { setFlipped(function (f) { return !f; }); },
-        onPrev: function () { setIdx((cur - 1 + cards.length) % cards.length); setFlipped(false); },
-        onNext: function () { setIdx((cur + 1) % cards.length); setFlipped(false); },
+        onPrev: cardPrev,
+        onNext: cardNext,
         fav: favs.indexOf(w.id) !== -1,
         onFav: function () { props.toggleFav(w.id); }
       }) : h("div", { className: "empty" }, "Đang tải từ vựng…");
@@ -346,8 +369,8 @@
         h("label", { className: "search" },
           h("span", { className: "sr" }, "Tìm kiếm từ vựng"),
           h("input", {
-            type: "search", placeholder: "Tìm theo 漢字, ひらがな, romaji hoặc tiếng Việt…", value: q,
-            onChange: function (e) { setQ(e.target.value); resetView(); }
+            type: "search", placeholder: "Tìm theo 漢字, ひらがな, romaji hoặc tiếng Việt…", value: qIn,
+            onChange: function (e) { setQIn(e.target.value); }
           })),
         h("div", { className: "seg", role: "group", "aria-label": "Chế độ hiển thị" },
           [["list", "Danh sách"], ["card", "Flashcard"]].map(function (m) {
@@ -365,6 +388,12 @@
             h("option", { value: "all" }, "Mọi lĩnh vực"),
             categories.map(function (c) { return h("option", { key: c.id, value: c.id }, c.name); })),
           h("select", {
+            className: "select", "aria-label": "Lọc theo cấp độ JLPT", value: jlpt,
+            onChange: function (e) { setJlpt(e.target.value); resetView(); }
+          },
+            h("option", { value: "all" }, "Mọi cấp JLPT"),
+            ["N5", "N4", "N3", "N2", "N1"].map(function (l) { return h("option", { key: l, value: l }, l); })),
+          h("select", {
             className: "select", "aria-label": "Lọc theo trạng thái", value: statusF,
             onChange: function (e) { setStatusF(e.target.value); resetView(); }
           },
@@ -380,13 +409,13 @@
 
   /* ---------- Home (stats computed from DB + progress) ---------- */
   function Home(props) {
-    var words = props.words || [];
-    var total = words.length;
-    var mastered = words.filter(function (w) { return props.progress[w.id] === "mastered"; }).length;
-    var learning = words.filter(function (w) { return props.progress[w.id] === "learning"; }).length;
-    var relatedCount = words.reduce(function (n, w) { return n + w.related.syn.length + w.related.ant.length; }, 0);
+    var sv = props.stats || null;
+    var total = sv ? sv.total : 0;
+    var mastered = sv ? sv.mastered : 0;
+    var learning = sv ? sv.learning : 0;
+    var relatedCount = sv ? sv.related : 0;
     var pct = total ? Math.round((mastered / total) * 100) : 0;
-    var dash = props.words === null ? "—" : null;
+    var dash = props.stats === null ? "—" : null;
 
     return h("div", { className: "wrap" },
       h("section", { className: "hero" },
@@ -397,6 +426,7 @@
           h("button", { className: "btn primary", onClick: function () { props.go("vocabulary"); } }, "Bắt đầu với IT語彙"),
           h("span", { className: "hint" }, (dash || total) + " từ vựng · Miễn phí · Không cần đăng ký để học"))),
       !props.configured && h(Notice, { tone: "warn" }, "Chưa kết nối cơ sở dữ liệu. Cần điền SUPABASE_URL và SUPABASE_PUBLISHABLE_KEY trong js/config.js."),
+      props.statsErr && props.configured && h(Notice, { tone: "error" }, "Không tải được thống kê. Vui lòng tải lại trang."),
       h("section", { className: "stats" },
         h("div", { className: "stat" }, h("strong", null, dash || String(total)), h("span", null, "từ vựng IT")),
         h("div", { className: "stat" }, h("strong", null, dash || (mastered + " / " + total)), h("span", null, dash ? "đã thuộc" : "đã thuộc (" + pct + "%)")),
@@ -546,6 +576,8 @@
     var bS = useState(false), busy = bS[0], setBusy = bS[1];
     var hS = useState(null), hist = hS[0], setHist = hS[1];
     var tS = useState(0), tick = tS[0], setTick = tS[1];
+    var dgS = useState(false), dragOver = dgS[0], setDragOver = dgS[1];
+    var lockRef = useRef(false); // blocks a second submit before React re-renders (duplicate-submit guard)
 
     useEffect(function () {
       var alive = true;
@@ -566,12 +598,11 @@
       return API.previewWorkbook(p.payload, m).then(function (r) { setPreview(r); setBusy(false); })
         .catch(function (x) { setBusy(false); setErr(errText(x, "Không kiểm tra được tệp trên máy chủ. Chưa ghi dữ liệu nào.")); });
     }
-    function onFile(e) {
-      var f = e.target.files && e.target.files[0];
-      // Clear the input so choosing the same file again fires a change event (browsers ignore re-selection otherwise).
-      try { e.target.value = ""; } catch (x) {}
+    // One path for a picked file and a dropped file. Only .xlsx is accepted; size and ZIP limits are checked in parseFile.
+    function takeFile(f) {
       setFile(f || null); setParsed(null); setPreview(null); setResult(null); setErr(null); setConfirmUpd(false);
       if (!f) return;
+      if (!/\.xlsx$/i.test(f.name)) { setErr("Chỉ hỗ trợ tệp .xlsx theo mẫu Vocabulary Master V1.1."); setFile(null); return; }
       setBusy(true);
       window.ITB_IMPORT.parseFile(f).then(function (p) {
         setParsed(p); setBusy(false);
@@ -591,6 +622,21 @@
           : "Không đọc được tệp. Hãy dùng tệp .xlsx đúng mẫu Vocabulary Master V1.1.");
       });
     }
+    function onFile(e) {
+      var f = e.target.files && e.target.files[0];
+      // Clear the input so choosing the same file again fires a change event (browsers ignore re-selection otherwise).
+      try { e.target.value = ""; } catch (x) {}
+      takeFile(f);
+    }
+    function onDrop(e) {
+      e.preventDefault(); setDragOver(false);
+      if (busy || xl !== "ready") return;
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) takeFile(f);
+    }
+    function resetAll() {
+      setFile(null); setParsed(null); setPreview(null); setResult(null); setErr(null); setConfirmUpd(false);
+    }
     function onMode(m) {
       setMode(m); setConfirmUpd(false); setResult(null);
       if (parsed && parsed.ok) runPreview(parsed, m);
@@ -601,17 +647,23 @@
     }
     var canImport = !!parsed && parsed.ok && !!preview && preview.valid && !busy && !result && (mode === "skip" || confirmUpd);
     function doImport() {
-      if (!canImport) return;
+      if (!canImport || lockRef.current) return;
+      lockRef.current = true;
       setBusy(true); setErr(null);
       API.importWorkbook(parsed.payload, mode, mode === "update" && confirmUpd, file ? file.name : "").then(function (r) {
-        setBusy(false); setResult(r); setTick(function (t) { return t + 1; });
-      }).catch(function (x) { setBusy(false); setErr(errText(x, "Nhập không thành công. Không có dòng nào được ghi.")); });
+        lockRef.current = false; setBusy(false); setResult(r); setTick(function (t) { return t + 1; });
+      }).catch(function (x) {
+        lockRef.current = false; setBusy(false); setErr(errText(x, "Nhập không thành công. Không có dòng nào được ghi."));
+      });
     }
 
     var problems = parsed && !parsed.ok ? parsed.errors : (preview && !preview.valid ? preview.errors : []);
     var warnings = (parsed && parsed.warnings || []).concat(preview && preview.warnings || []);
     var c = preview && preview.counts;
     var upd = mode === "update";
+    var waitingConfirm = upd && !confirmUpd && !!preview && preview.valid && !result;
+    var stateMsg = busy ? "Đang đọc và kiểm tra tệp trên máy chủ. Chưa ghi dữ liệu nào." : null;
+
     return h("div", { className: "wrap admin-import" },
       h("div", { className: "admin-head" }, h("h2", null, "Nhập từ vựng (Excel)"),
         h("button", { className: "btn ghost small", onClick: function () { props.go("admin"); } }, "← Danh sách")),
@@ -620,48 +672,122 @@
         h("button", { className: "btn ghost", onClick: onTemplate, disabled: xl !== "ready" }, "Tải mẫu Excel")),
       xl === "loading" && h(Notice, { tone: "info" }, "Đang tải bộ đọc Excel…"),
       xl === "error" && h(Notice, { tone: "error" }, "Không tải được bộ đọc Excel. Kiểm tra kết nối rồi tải lại trang."),
-      h("fieldset", { className: "import-mode" },
-        h("legend", null, "Chế độ nhập"),
-        h("label", null, h("input", { type: "radio", name: "imode", checked: mode === "skip", onChange: function () { onMode("skip"); } }), " Bỏ qua mã đã có (mặc định, an toàn)"),
-        h("label", null, h("input", { type: "radio", name: "imode", checked: mode === "update", onChange: function () { onMode("update"); } }), " Cập nhật mã đã có (cần xác nhận)")),
-      upd && h("label", { className: "notice warn" },
+
+      // 1. File: drag and drop, or keyboard-accessible selection through the (visually hidden, focusable) input.
+      h("section", { className: "import-step", "aria-labelledby": "imp-step1" },
+        h("h3", { id: "imp-step1" }, "1. Chọn tệp"),
+        h("label", {
+          htmlFor: "import-file",
+          className: "drop-zone" + (dragOver ? " is-over" : "") + (busy || xl !== "ready" ? " is-disabled" : ""),
+          onDragOver: function (e) { e.preventDefault(); if (!busy && xl === "ready") setDragOver(true); },
+          onDragLeave: function () { setDragOver(false); },
+          onDrop: onDrop
+        },
+          h("input", { id: "import-file", type: "file", accept: ".xlsx", className: "sr", onChange: onFile, disabled: busy || xl !== "ready" }),
+          h("span", { className: "drop-title" }, file ? file.name : "Kéo thả tệp .xlsx vào đây"),
+          h("span", { className: "drop-sub" }, file
+            ? "Kích thước: " + fmtSize(file.size) + ". Chọn tệp khác để thay thế."
+            : "hoặc nhấn để chọn tệp. Dùng Tab để đến khu vực này, rồi nhấn Enter hoặc Space."),
+          h("span", { className: "drop-limits" }, "Định dạng: .xlsx · Tối đa 2 MB · Giải nén tối đa 24 MB · Tối đa 100 thành phần trong tệp"))),
+
+      // 2. Mode: two accessible cards (radio inputs keep the same names as before). Skip Existing is the default.
+      h("fieldset", { className: "import-mode mode-cards" },
+        h("legend", null, "2. Chế độ nhập"),
+        h("label", { className: "mode-card" + (!upd ? " is-on" : "") },
+          h("input", { type: "radio", name: "imode", checked: mode === "skip", onChange: function () { onMode("skip"); } }),
+          h("span", { className: "mode-title" }, "Bỏ qua mã đã có (mặc định, an toàn)"),
+          h("span", { className: "mode-desc" }, "Chỉ thêm từ mới. Nội dung của mã đã có trong hệ thống không thay đổi.")),
+        h("label", { className: "mode-card" + (upd ? " is-on" : "") },
+          h("input", { type: "radio", name: "imode", checked: mode === "update", onChange: function () { onMode("update"); } }),
+          h("span", { className: "mode-title" }, "Cập nhật mã đã có"),
+          h("span", { className: "mode-desc" }, "Ghi đè nội dung của mã đã có. Cần xác nhận riêng trước khi nhập."))),
+      upd && h("label", { className: "notice warn confirm-update" },
         h("input", { type: "checkbox", checked: confirmUpd, onChange: function (e) { setConfirmUpd(e.target.checked); } }),
         " Tôi xác nhận: nội dung các mã đã có trong tệp sẽ bị ghi đè; ví dụ, mẫu câu và từ liên quan của những mã đó sẽ được thay bằng nội dung trong tệp. UUID, yêu thích, tiến độ học và hồ sơ được giữ nguyên. Trạng thái công khai của từ đã có không đổi."),
-      h("input", { type: "file", accept: ".xlsx", onChange: onFile, disabled: busy || xl !== "ready" }),
-      file && h("p", { className: "small" }, "Tệp: " + file.name),
-      busy && h(Notice, { tone: "info" }, "Đang xử lý…"),
-      err && h(Notice, { tone: "error" }, err),
-      problems.length > 0 && h("div", { className: "notice error" },
+
+      // 3. Status: loading, failure, validation, warnings, preview.
+      stateMsg && h("div", { className: "notice info", role: "status", "aria-live": "polite" }, stateMsg),
+      err && h("div", { className: "notice error", role: "alert" }, err),
+      problems.length > 0 && h("div", { className: "notice error", role: "alert" },
         h("strong", null, "Tệp chưa hợp lệ. Chưa ghi dữ liệu nào. Sửa các dòng sau rồi chọn lại tệp:"),
         h("ul", null, problems.slice(0, 200).map(function (e, i) { return h("li", { key: i }, errLine(e)); })),
         problems.length > 200 && h("p", null, "Còn " + (problems.length - 200) + " lỗi khác.")),
       warnings.length > 0 && h("div", { className: "notice info" },
         h("strong", null, "Cảnh báo (không chặn nhập):"),
         h("ul", null, warnings.map(function (w, i) { return h("li", { key: i }, errLine(w)); }))),
-      preview && preview.valid && !result && h("div", { className: "notice info" },
+      preview && preview.valid && !result && h("section", { className: "import-preview", "aria-labelledby": "imp-prev" },
+        h("h3", { id: "imp-prev" }, "3. Xem trước"),
         h("p", null, "Từ vựng: " + c.vocabularies.total + " dòng, " + c.vocabularies.new + " từ mới" +
           (c.vocabularies.existing ? ", " + c.vocabularies.existing + " mã đã có (" + preview.existing_codes.join(", ") + ")" : "") + "."),
-        h("ul", null,
+        h("div", { className: "metric-grid" },
+          metric("Từ mới", c.vocabularies.new),
+          metric("Mã đã có", c.vocabularies.existing),
+          metric("Ví dụ", c.examples.to_insert),
+          metric("Mẫu câu", c.patterns.to_insert),
+          metric("Từ liên quan", c.related_words.to_insert),
+          metric("Danh mục mới", c.categories.new)),
+        h("ul", { className: "small" },
           h("li", null, "Ví dụ: " + c.examples.to_insert + " dòng mới" + (upd ? ", thay " + c.examples.existing_code_rows + " dòng của mã đã có" : ", bỏ qua " + c.examples.existing_code_rows + " dòng của mã đã có")),
           h("li", null, "Mẫu câu: " + c.patterns.to_insert + " dòng mới" + (upd ? ", thay " + c.patterns.existing_code_rows + " dòng của mã đã có" : ", bỏ qua " + c.patterns.existing_code_rows + " dòng của mã đã có")),
           h("li", null, "Từ liên quan: " + c.related_words.to_insert + " dòng mới" + (upd ? ", thay " + c.related_words.existing_code_rows + " dòng của mã đã có" : ", bỏ qua " + c.related_words.existing_code_rows + " dòng của mã đã có")),
-          h("li", null, "Danh mục: " + c.categories.new + " mới, " + c.categories.existing + " đã có (không ghi đè)."))),
-      canImport && h("button", { className: "btn primary", onClick: doImport }, upd ? "Cập nhật theo tệp" : "Nhập từ mới"),
-      result && h(Notice, { tone: "ok" },
-        "Hoàn tất (" + (result.mode === "update" ? "cập nhật" : "bỏ qua mã đã có") + "): thêm " + result.vocabularies_inserted +
-        " từ, cập nhật " + result.vocabularies_updated + ", bỏ qua " + result.vocabularies_skipped + ". Ví dụ " + result.examples_written +
-        ", mẫu câu " + result.patterns_written + ", từ liên quan " + result.related_words_written + ", danh mục mới " + result.categories_inserted +
-        ". Từ mới ở trạng thái Draft trừ khi cột is_published = TRUE."),
+          h("li", null, "Danh mục: " + c.categories.new + " mới, " + c.categories.existing + " đã có (không ghi đè).")),
+        waitingConfirm && h("p", { className: "small muted" }, "Cần xác nhận cập nhật ở trên trước khi nhập."),
+        h("div", { className: "row-gap" },
+          h("button", {
+            className: "btn primary", disabled: !canImport || busy, "aria-disabled": !canImport || busy,
+            onClick: doImport
+          }, busy ? "Đang nhập…" : (upd ? "Cập nhật theo tệp" : "Nhập từ mới")))),
+
+      // 4. Result: success summary with the same metrics as the preview.
+      result && h("section", { className: "import-result", "aria-labelledby": "imp-res" },
+        h("h3", { id: "imp-res" }, "Kết quả nhập"),
+        h("div", { className: "notice ok", role: "status" },
+          "Hoàn tất (" + (result.mode === "update" ? "cập nhật" : "bỏ qua mã đã có") + "): thêm " + result.vocabularies_inserted +
+          " từ, cập nhật " + result.vocabularies_updated + ", bỏ qua " + result.vocabularies_skipped + ". Ví dụ " + result.examples_written +
+          ", mẫu câu " + result.patterns_written + ", từ liên quan " + result.related_words_written + ", danh mục mới " + result.categories_inserted +
+          ". Từ mới ở trạng thái Draft trừ khi cột is_published = TRUE."),
+        h("div", { className: "metric-grid" },
+          metric("Thêm mới", result.vocabularies_inserted),
+          metric("Cập nhật", result.vocabularies_updated),
+          metric("Bỏ qua", result.vocabularies_skipped),
+          metric("Ví dụ", result.examples_written),
+          metric("Mẫu câu", result.patterns_written),
+          metric("Từ liên quan", result.related_words_written)),
+        h("p", { className: "small" }, "Danh mục mới: " + result.categories_inserted + "."),
+        h("div", { className: "row-gap" },
+          h("button", { className: "btn ghost", onClick: resetAll }, "Nhập tệp khác"))),
+
+      // 5. History: responsive table in a keyboard-scrollable region; numbers are right-aligned.
       h("h3", null, "Lịch sử nhập"),
       hist === null ? h("p", { className: "muted small" }, "Đang tải…")
         : hist.length === 0 ? h("p", { className: "muted small" }, "Chưa có lượt nhập nào.")
-        : h("table", { className: "import-history" },
-          h("thead", null, h("tr", null, h("th", null, "Thời gian"), h("th", null, "Chế độ"), h("th", null, "Tệp"), h("th", null, "Thêm"), h("th", null, "Cập nhật"), h("th", null, "Bỏ qua"))),
-          h("tbody", null, hist.map(function (r) {
-            return h("tr", { key: r.id },
-              h("td", null, fmtWhen(r.created_at)), h("td", null, r.mode === "update" ? "Cập nhật" : "Bỏ qua"), h("td", null, r.file_name),
-              h("td", null, String((r.inserted_codes || []).length)), h("td", null, String((r.updated_codes || []).length)), h("td", null, String((r.skipped_codes || []).length)));
-          }))));
+        : h("div", { className: "table-scroll", role: "region", tabIndex: 0, "aria-label": "Lịch sử nhập từ vựng, cuộn ngang nếu cần" },
+          h("table", { className: "import-history" },
+            h("thead", null, h("tr", null, h("th", null, "Thời gian"), h("th", null, "Chế độ"), h("th", null, "Tệp"),
+              h("th", { className: "num" }, "Thêm"), h("th", { className: "num" }, "Cập nhật"), h("th", { className: "num" }, "Bỏ qua"))),
+            h("tbody", null, hist.map(function (r) {
+              // data-label repeats each heading on small screens, where the table becomes a stacked list.
+              return h("tr", { key: r.id },
+                h("td", { "data-label": "Thời gian" }, fmtWhen(r.created_at)),
+                h("td", { "data-label": "Chế độ" }, r.mode === "update" ? "Cập nhật" : "Bỏ qua"),
+                h("td", { className: "file-cell", "data-label": "Tệp" }, r.file_name),
+                h("td", { className: "num", "data-label": "Thêm" }, String((r.inserted_codes || []).length)),
+                h("td", { className: "num", "data-label": "Cập nhật" }, String((r.updated_codes || []).length)),
+                h("td", { className: "num", "data-label": "Bỏ qua" }, String((r.skipped_codes || []).length)));
+            })))));
+  }
+
+  function metric(label, value) {
+    return h("div", { className: "metric" },
+      h("span", { className: "metric-value" }, String(value == null ? 0 : value)),
+      h("span", { className: "metric-label" }, label));
+  }
+
+  function fmtSize(bytes) {
+    if (!bytes && bytes !== 0) return "";
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
   }
 
   function AdminList(props) {
@@ -1095,9 +1221,12 @@
     var sFavS = useState([]), serverFavs = sFavS[0], setServerFavs = sFavS[1];
     var sPrS = useState({}), serverProg = sPrS[0], setServerProg = sPrS[1];
     var syncS = useState(null), syncNote = syncS[0], setSyncNote = syncS[1];
-    var wordsS = useState(null), words = wordsS[0], setWords = wordsS[1];
-    var loadS = useState(true), loading = loadS[0], setLoading = loadS[1];
-    var errS = useState(null), loadErr = errS[0], setLoadErr = errS[1];
+    // V0.3.4.1: no startup load of the vocabulary dataset. vocabStats holds the Home counts (one RPC).
+    // dbIdsRef maps code -> vocabulary uuid for the rows the user has seen, so writes need no full list.
+    var statsS = useState(null), vocabStats = statsS[0], setVocabStats = statsS[1];
+    var statsErrS = useState(null), statsErr = statsErrS[0], setStatsErr = statsErrS[1];
+    var dbIdsRef = useRef(null);
+    if (dbIdsRef.current === null) dbIdsRef.current = {};
     var catS = useState([]), categories = catS[0], setCategories = catS[1];
     var sessS = useState(null), session = sessS[0], setSession = sessS[1];
     var authS = useState(false), authReady = authS[0], setAuthReady = authS[1];
@@ -1118,11 +1247,15 @@
     useEffect(function () { U.saveJSON(U.FAV_KEY, guestFavs); }, [guestFavs]);
     useEffect(function () { U.saveJSON(U.PROGRESS_KEY, guestProg); }, [guestProg]);
 
-    function loadWords() {
-      if (!configured) { setLoading(false); setLoadErr("NOT_CONFIGURED"); setWords([]); return; }
-      setLoading(true); setLoadErr(null);
-      API.fetchPublishedWords().then(function (ws) { setWords(ws); setLoading(false); })
-        .catch(function (e) { setLoadErr(e.code || "UNKNOWN"); setLoading(false); });
+    function rememberIds(map) {
+      Object.keys(map).forEach(function (id) { dbIdsRef.current[map[id]] = id; });
+    }
+    function rememberRows(rows) {
+      rows.forEach(function (w) { if (w.dbId) dbIdsRef.current[w.id] = w.dbId; });
+    }
+    function resolveDbId(code) {
+      if (dbIdsRef.current[code]) return Promise.resolve(dbIdsRef.current[code]);
+      return API.fetchDbIdForCode(code).then(function (id) { if (id) dbIdsRef.current[code] = id; return id; });
     }
 
     function loadProfile(id) {
@@ -1132,7 +1265,6 @@
     }
 
     useEffect(function () {
-      loadWords();
       if (!configured) { setAuthReady(true); return undefined; }
       API.fetchCategories().then(setCategories).catch(function () {});
       API.fetchAvatars().then(setAvatars).catch(function () {});
@@ -1153,24 +1285,27 @@
     }, [uid]);
 
     // Cross-device sync: when an account is fully set up, its favourites and progress come from Supabase.
+    // Only the uuids in the user's own rows are mapped to codes (published rows only, as before).
     useEffect(function () {
-      if (!authed || !words) return undefined;
+      if (!authed) return undefined;
       var alive = true;
-      var byDb = {};
-      words.forEach(function (w) { byDb[w.dbId] = w.id; });
       Promise.all([API.fetchMyFavoriteIds(uid), API.fetchMyProgress(uid)]).then(function (r) {
+        var ids = r[0].concat(r[1].map(function (x) { return x.vocabulary_id; }));
+        return API.fetchCodesByIds(ids).then(function (map) { return { map: map, favIds: r[0], rows: r[1] }; });
+      }).then(function (x) {
         if (!alive) return;
-        setServerFavs(r[0].map(function (d) { return byDb[d]; }).filter(Boolean));
+        rememberIds(x.map);
+        setServerFavs(x.favIds.map(function (d) { return x.map[d]; }).filter(Boolean));
         var prog = {};
-        r[1].forEach(function (row) {
-          var code = byDb[row.vocabulary_id];
+        x.rows.forEach(function (row) {
+          var code = x.map[row.vocabulary_id];
           if (code) prog[code] = row.status === "LEARNED" ? "mastered" : "learning";
         });
         setServerProg(prog);
         setSyncNote(null);
       }).catch(function () { if (alive) setSyncNote("Không tải được tiến độ và yêu thích. Vui lòng tải lại trang."); });
       return function () { alive = false; };
-    }, [authed, uid, words]);
+    }, [authed, uid]);
 
     function clearAccountState() { setProfile(null); setServerFavs([]); setServerProg({}); setSyncNote(null); }
 
@@ -1197,22 +1332,17 @@
       try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {}
     }
 
-    function findWord(code) {
-      if (!words) return null;
-      for (var i = 0; i < words.length; i++) if (words[i].id === code) return words[i];
-      return null;
-    }
-
     function toggleFav(code) {
       if (!authed) {
         setGuestFavs(function (p) { return p.indexOf(code) !== -1 ? p.filter(function (x) { return x !== code; }) : p.concat([code]); });
         return;
       }
-      var w = findWord(code); if (!w) return;
       var was = serverFavs.indexOf(code) !== -1;
       setServerFavs(function (p) { return was ? p.filter(function (x) { return x !== code; }) : p.concat([code]); });
-      var op = was ? API.removeFavorite(uid, w.dbId) : API.addFavorite(uid, w.dbId);
-      op.catch(function (e) {
+      resolveDbId(code).then(function (dbId) {
+        if (!dbId) throw { code: "NOT_FOUND" };
+        return was ? API.removeFavorite(uid, dbId) : API.addFavorite(uid, dbId);
+      }).catch(function (e) {
         setServerFavs(function (p) { return was ? p.concat([code]) : p.filter(function (x) { return x !== code; }); });
         setSyncNote(errText(e, "Không lưu được yêu thích. Vui lòng thử lại."));
       });
@@ -1229,7 +1359,6 @@
         });
         return;
       }
-      var w = findWord(code); if (!w) return;
       var prev = serverProg[code] || "new";
       function apply(value) {
         setServerProg(function (p) {
@@ -1240,7 +1369,10 @@
         });
       }
       apply(s);
-      API.setMyProgress(uid, w.dbId, DB_STATUS[s]).catch(function (e) {
+      resolveDbId(code).then(function (dbId) {
+        if (!dbId) throw { code: "NOT_FOUND" };
+        return API.setMyProgress(uid, dbId, DB_STATUS[s]);
+      }).catch(function (e) {
         apply(prev);
         setSyncNote(errText(e, "Không lưu được tiến độ. Vui lòng thử lại."));
       });
@@ -1261,8 +1393,19 @@
 
     var isAdmin = !!(profile && profile.role === "ADMIN");
     var roleLoaded = effectiveProfileState === "ready";
-    var learnedCount = words ? words.filter(function (w) { return progress[w.id] === "mastered"; }).length : 0;
-    var learningCount = words ? words.filter(function (w) { return progress[w.id] === "learning"; }).length : 0;
+    var masteredCodes = Object.keys(progress).filter(function (c) { return progress[c] === "mastered"; });
+    var learningCodes = Object.keys(progress).filter(function (c) { return progress[c] === "learning"; });
+    var statsKey = masteredCodes.join(",") + "|" + learningCodes.join(",");
+    useEffect(function () {
+      if (!configured) { setStatsErr("NOT_CONFIGURED"); return undefined; }
+      var alive = true;
+      API.fetchVocabularyStats(masteredCodes, learningCodes)
+        .then(function (sv) { if (alive) { setVocabStats(sv); setStatsErr(null); } })
+        .catch(function (e) { if (alive) setStatsErr(e.code || "UNKNOWN"); });
+      return function () { alive = false; };
+    }, [statsKey, configured]);
+    var learnedCount = vocabStats ? vocabStats.mastered : 0;
+    var learningCount = vocabStats ? vocabStats.learning : 0;
     var stats = { learned: learnedCount, learning: learningCount, favorites: favs.length };
 
     var page;
@@ -1272,9 +1415,9 @@
       page = h("div", { className: "wrap" },
         h(Notice, { tone: "error" }, "Không tải được hồ sơ tài khoản. Vui lòng kiểm tra kết nối rồi thử lại."),
         h("button", { className: "btn primary", type: "button", onClick: function () { loadProfile(uid); } }, "Thử lại"));
-    } else if (view === "home") page = h(Home, { go: go, words: words, progress: progress, configured: configured });
+    } else if (view === "home") page = h(Home, { go: go, stats: vocabStats, statsErr: statsErr, configured: configured });
     else if (view === "vocabulary") page = h(Vocabulary, {
-      words: words || [], categories: categories, favs: favs, progress: progress, toggleFav: toggleFav, setStatus: setStatus
+      categories: categories, favs: favs, progress: progress, toggleFav: toggleFav, setStatus: setStatus, onRows: rememberRows
     });
     else if (view === "login") page = h(Login, { go: go });
     else if (view === "forgot") page = h(ForgotPassword, { go: go });
@@ -1290,7 +1433,7 @@
       onSaved: function (p) { setProfile(p); }, onLogout: logout
     });
     else if (view === "my-learning" && session && profile) page = h(ITB_ACCOUNT.MyLearning, {
-      words: words || [], progress: progress, favs: favs, go: go
+      progress: progress, favs: favs, go: go
     });
     else if (view === "admin" || view === "admin-add" || view === "admin-edit" || view === "admin-import") {
       if (!configured || !session) page = h(AccessDenied, { go: go, session: session });

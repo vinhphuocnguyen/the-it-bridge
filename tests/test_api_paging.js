@@ -18,7 +18,10 @@ function makeWindow(configured) {
   win.window.ITB_CONFIG = configured
     ? { SUPABASE_URL: "https://dev.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test" }
     : { SUPABASE_URL: "https://YOUR-DEV-PROJECT.supabase.co", SUPABASE_PUBLISHABLE_KEY: "YOUR_PUBLISHABLE_KEY" };
-  win.window.supabase = { createClient: () => ({ from: builder, rpc: async () => ({ data: null, error: null }) }) };
+  win.rpcCalls = [];
+  win.rpcOverride = null;
+  const rpc = async (name, args) => { win.rpcCalls.push({ name, args }); return { data: win.rpcOverride || { total: 1, total_pages: 1, page: 1, codes: ["IT-0001"] }, error: null }; };
+  win.window.supabase = { createClient: () => ({ from: builder, rpc }) };
   vm.createContext(win);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "public/js/utils.js"), "utf8"), win);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "public/js/api.js"), "utf8"), win);
@@ -28,30 +31,38 @@ const opsOf = (rec, name) => rec.ops.filter(o => o[0] === name).map(o => o.slice
 
 (async () => {
   let w = makeWindow(true); let API = w.window.ITB_API;
-  await API.fetchVocabularyPage({ search: "Báo cáo", category: "dev", include: ["IT-0001", "IT-0002"], exclude: null, page: 2, pageSize: 20 });
+  await API.fetchVocabularyPage({ search: "Báo cáo", category: "dev", jlpt: "N4", include: ["IT-0001", "IT-0002"], exclude: null, page: 2, pageSize: 20 });
+  let rpc = w.rpcCalls[w.rpcCalls.length - 1];
+  ok("paging runs in the vocabulary_page RPC", rpc.name === "vocabulary_page", rpc.name);
+  ok("raw search text is sent (folding happens on the server)", rpc.args.p_search === "Báo cáo", JSON.stringify(rpc.args));
+  ok("category and JLPT are sent as filters", rpc.args.p_category === "dev" && rpc.args.p_jlpt === "N4", JSON.stringify(rpc.args));
+  ok("favourite/status include list is sent to the RPC", JSON.stringify(rpc.args.p_include) === JSON.stringify(["IT-0001", "IT-0002"]));
+  ok("page and page size are sent", rpc.args.p_page === 2 && rpc.args.p_page_size === 20);
   let rec = w.calls[w.calls.length - 1];
-  ok("reads vocabularies table", rec.table === "vocabularies");
-  ok("requests exact count", opsOf(rec, "select")[0][1] && opsOf(rec, "select")[0][1].count === "exact");
-  ok("only published rows", JSON.stringify(opsOf(rec, "eq").find(a => a[0] === "is_published")) === JSON.stringify(["is_published", true]));
-  ok("excludes soft-deleted rows", JSON.stringify(opsOf(rec, "is")[0]) === JSON.stringify(["deleted_at", null]));
-  ok("search uses folded text on search_text", JSON.stringify(opsOf(rec, "ilike")[0]) === JSON.stringify(["search_text", "%bao cao%"]), JSON.stringify(opsOf(rec, "ilike")));
-  ok("category filter applied", JSON.stringify(opsOf(rec, "eq").find(a => a[0] === "category_id")) === JSON.stringify(["category_id", "dev"]));
-  ok("favourite/status include list sent as code filter", JSON.stringify(opsOf(rec, "in")[0]) === JSON.stringify(["code", ["IT-0001", "IT-0002"]]));
-  ok("page 2 with size 20 -> range(20, 39)", JSON.stringify(opsOf(rec, "range")[0]) === JSON.stringify([20, 39]));
-  ok("stable order by code", JSON.stringify(opsOf(rec, "order")[0]) === JSON.stringify(["code", { ascending: true }]));
+  ok("children are fetched from vocabularies only for the returned codes", rec.table === "vocabularies" && JSON.stringify(opsOf(rec, "in")[0]) === JSON.stringify(["code", ["IT-0001"]]), JSON.stringify(opsOf(rec, "in")));
+  ok("children query keeps published and soft-delete filters", opsOf(rec, "eq").some(a => a[0] === "is_published" && a[1] === true) && opsOf(rec, "is").some(a => a[0] === "deleted_at"));
+  ok("no client-side range paging of the table", !opsOf(rec, "range").length);
 
   await API.fetchVocabularyPage({ search: "a%b_c*d,e(f)", category: "all", include: null, exclude: ["IT-0001"], page: 1, pageSize: 20 });
-  rec = w.calls[w.calls.length - 1];
-  ok("wildcard and PostgREST separators are stripped from search", JSON.stringify(opsOf(rec, "ilike")[0][1]) === JSON.stringify("%a b c d e f%"), JSON.stringify(opsOf(rec, "ilike")));
-  ok("category 'all' adds no category filter", !opsOf(rec, "eq").some(a => a[0] === "category_id"));
-  ok("status 'new' sends exclude list as NOT IN", JSON.stringify(opsOf(rec, "not")[0]) === JSON.stringify(["code", "in", "(IT-0001)"]), JSON.stringify(opsOf(rec, "not")));
+  rpc = w.rpcCalls[w.rpcCalls.length - 1];
+  ok("wildcards and separators are passed to the server unchanged for escaping", rpc.args.p_search === "a%b_c*d,e(f)", rpc.args.p_search);
+  ok("category 'all' sends no category filter", rpc.args.p_category === null);
+  ok("status 'new' sends exclude list", JSON.stringify(rpc.args.p_exclude) === JSON.stringify(["IT-0001"]));
   await API.fetchVocabularyPage({ search: "", category: "all", include: null, exclude: null, page: 1, pageSize: 20 });
-  rec = w.calls[w.calls.length - 1];
-  ok("no search -> no ilike", !opsOf(rec, "ilike").length);
+  rpc = w.rpcCalls[w.rpcCalls.length - 1];
+  ok("empty search sends no search text", rpc.args.p_search === null);
 
-  const before = w.calls.length;
+  // An empty include list is a real filter (no favourites or progress): the server returns zero rows.
+  const before = w.rpcCalls.length;
+  w.rpcOverride = { total: 0, total_pages: 1, page: 1, codes: [] };
   const empty = await API.fetchVocabularyPage({ search: "", include: [], page: 1, pageSize: 20 });
-  ok("empty include list short-circuits (no request)", w.calls.length === before && empty.total === 0);
+  ok("empty include list calls the RPC and returns zero rows", w.rpcCalls.length === before + 1 && empty.total === 0 && empty.rows.length === 0);
+
+  // Out-of-range page: the server clamps and returns the page actually shown.
+  w.rpcOverride = { total: 14, total_pages: 1, page: 1, codes: ["IT-0001"] };
+  const clamped = await API.fetchVocabularyPage({ search: "", page: 9, pageSize: 20 });
+  ok("out-of-range page reports the clamped page", clamped.page === 1 && clamped.totalPages === 1, JSON.stringify({ p: clamped.page, t: clamped.totalPages }));
+  w.rpcOverride = null;
 
   let rejected = null;
   w = makeWindow(false); API = w.window.ITB_API;

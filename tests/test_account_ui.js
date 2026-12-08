@@ -44,7 +44,7 @@ function makeMock(opts) {
       select(cols, o) { if (o && o.count) st.count = true; st.returning = true; return api; },
       eq(c, v) { st.eqs.push([c, v]); return api; },
       is(c, v) { st.eqs.push([c, v]); return api; },
-      in() { return api; }, not() { return api; }, ilike() { return api; }, range() { return api; },
+      in(c, v) { st.ins = (st.ins || []).concat([[c, v]]); return api; }, not() { return api; }, ilike() { return api; }, range() { return api; },
       order() { return api; }, limit() { return api; },
       maybeSingle() { st.single = true; return api; },
       insert(p) { st.op = "insert"; st.payload = p; return api; },
@@ -52,7 +52,10 @@ function makeMock(opts) {
       delete() { st.op = "delete"; return api; },
       then(res, rej) { return run().then(res, rej); }
     };
-    function match(r) { return st.eqs.every(([c, v]) => v === null ? r[c] == null : r[c] === v); }
+    function match(r) {
+      return st.eqs.every(([c, v]) => v === null ? r[c] == null : r[c] === v) &&
+        (st.ins || []).every(([c, v]) => v.indexOf(r[c]) !== -1);
+    }
     function run() {
       return Promise.resolve().then(() => {
         const rows = store[table] || [];
@@ -91,6 +94,25 @@ function makeMock(opts) {
     from: builder,
     rpc(name, args) {
       calls.push({ rpc: name, args });
+      // V0.3.4.1 read paths (migration 0006), answered from the same fixture rows the server would filter.
+      if (name === "vocabulary_page" || name === "vocabulary_stats") {
+        return Promise.resolve().then(() => {
+          const pub = store.vocabularies.filter(v => v.is_published && v.deleted_at == null);
+          if (name === "vocabulary_stats") {
+            const m = (args.p_mastered || []), l = (args.p_learning || []);
+            return { data: { total: pub.length, related: 0, mastered: pub.filter(v => m.indexOf(v.code) !== -1).length,
+              learning: pub.filter(v => l.indexOf(v.code) !== -1).length }, error: null };
+          }
+          let rows = pub.slice().sort((a, b) => a.code < b.code ? -1 : 1);
+          if (args.p_include) rows = rows.filter(v => args.p_include.indexOf(v.code) !== -1);
+          if (args.p_exclude) rows = rows.filter(v => args.p_exclude.indexOf(v.code) === -1);
+          const size = args.p_page_size || 20, total = rows.length;
+          const pages = Math.max(1, Math.ceil(total / size));
+          const page = Math.min(Math.max(args.p_page || 1, 1), pages);
+          const codes = rows.slice((page - 1) * size, page * size).map(v => v.code);
+          return { data: { total, total_pages: pages, page, page_size: size, codes }, error: null };
+        });
+      }
       return Promise.resolve().then(() => {
         const p = store.profiles[0];
         const nick = String(args.p_nickname || "").replace(/\s+/g, " ").trim();

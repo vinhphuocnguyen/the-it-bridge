@@ -27,12 +27,32 @@ const M = path.join(ROOT, "supabase/migrations") + path.sep;
 
   // 2. Minimal Supabase mock: returns the rows above for the public read
   function mockSupabase() {
-    const chain = (data) => { const c = { select(){return c}, is(){return c}, eq(){return c}, order(){return c}, or(){return c}, range(){return c}, maybeSingle(){return c},
-      then(res, rej){ return Promise.resolve({ data, error: null, count: Array.isArray(data) ? data.length : 0 }).then(res, rej); } }; return c; };
+    // Read filters: in() narrows rows by column, as PostgREST does for the code lists the app sends.
+    const chain = (data) => { let d = data; const c = { select(){return c}, is(){return c}, eq(){return c}, order(){return c}, or(){return c}, range(){return c}, maybeSingle(){return c}, limit(){return c},
+      in(col, vals){ if (Array.isArray(d)) d = d.filter(r => vals.indexOf(r[col]) !== -1); return c; },
+      then(res, rej){ return Promise.resolve({ data: d, error: null, count: Array.isArray(d) ? d.length : 0 }).then(res, rej); } }; return c; };
+    // V0.3.4.1 RPCs (migration 0006): answered from the same fixture rows.
+    const rpc = async (name, args) => {
+      const pub = nested.filter(v => v.is_published && !v.deleted_at);
+      if (name === "vocabulary_stats") {
+        const m = args.p_mastered || [], l = args.p_learning || [];
+        const rel = pub.reduce((n, v) => n + (v.related_words || []).filter(r => ["SYNONYM","ANTONYM","CONTRAST"].indexOf(r.relation_type) !== -1).length, 0);
+        return { data: { total: pub.length, related: rel, mastered: pub.filter(v => m.indexOf(v.code) !== -1).length, learning: pub.filter(v => l.indexOf(v.code) !== -1).length }, error: null };
+      }
+      if (name === "vocabulary_page") {
+        let rows = pub.slice().sort((a, b) => a.code < b.code ? -1 : 1);
+        if (args.p_include) rows = rows.filter(v => args.p_include.indexOf(v.code) !== -1);
+        if (args.p_exclude) rows = rows.filter(v => args.p_exclude.indexOf(v.code) === -1);
+        const size = args.p_page_size || 20, total = rows.length, pages = Math.max(1, Math.ceil(total / size));
+        const page = Math.min(Math.max(args.p_page || 1, 1), pages);
+        return { data: { total, total_pages: pages, page, page_size: size, codes: rows.slice((page - 1) * size, page * size).map(v => v.code) }, error: null };
+      }
+      return { data: null, error: null };
+    };
     return { createClient() { return {
       from(table) { if (table === "vocabularies") return chain(nested); if (table === "categories") return chain(cats); return chain([]); },
       auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } }), signOut: async () => ({}) },
-      rpc: async () => ({ data: null, error: null }) }; } };
+      rpc }; } };
   }
 
   async function render(configured, hash) {

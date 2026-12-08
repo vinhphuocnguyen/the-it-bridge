@@ -4,7 +4,7 @@
 // js/config.js is replaced at serve time so the app talks to this server. No real Supabase project is used.
 const http = require("http"); const fs = require("fs"); const path = require("path");
 const ROOT = path.resolve(__dirname, "../..");
-const PUBLIC = path.join(ROOT, "public");
+const PUBLIC = path.join(process.env.ITB_ROOT ? path.resolve(process.env.ITB_ROOT) : ROOT, "public");
 const FIXTURES = path.join(ROOT, "tests/fixtures");
 const NM = path.join(ROOT, "tests/node_modules");
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
