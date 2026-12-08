@@ -1,0 +1,33 @@
+name: keep-alive (optional, best-effort)
+
+# OPTIONAL. Runs only when the repository variable ITB_KEEP_ALIVE is set to "true".
+# It sends one read request to the DEV Supabase REST API. This is BEST-EFFORT ONLY:
+# it does NOT guarantee that a Supabase Free project is never paused. Check the current
+# Supabase Free Plan rules yourself (see docs/KNOWN_ISSUES.md, KI-01) before relying on it.
+# Required repository secrets (never commit values): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY.
+on:
+  schedule:
+    - cron: "17 3 */3 * *"   # every 3 days, 03:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    if: ${{ vars.ITB_KEEP_ALIVE == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL" && test -n "$SUPABASE_PUBLISHABLE_KEY"
+          code=$(curl -s -o /tmp/ping.json -w "%{http_code}" \
+            "$SUPABASE_URL/rest/v1/categories?select=id&limit=1" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_PUBLISHABLE_KEY")
+          echo "HTTP $code"
+          test "$code" = "200"

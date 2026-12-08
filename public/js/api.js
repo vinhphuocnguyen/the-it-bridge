@@ -1,0 +1,239 @@
+/* THE IT BRIDGE — data access layer (V0.3). UI components never talk to Supabase directly. */
+(function () {
+  var C = window.ITB_CONFIG || {};
+  var client = null;
+
+  function isConfigured() {
+    return !!(C.SUPABASE_URL && C.SUPABASE_URL.indexOf("YOUR-") === -1 &&
+              C.SUPABASE_PUBLISHABLE_KEY && C.SUPABASE_PUBLISHABLE_KEY.indexOf("YOUR_") === -1);
+  }
+
+  function sb() {
+    if (client) return client;
+    if (!isConfigured()) throw apiError("NOT_CONFIGURED", "Chưa cấu hình Supabase (js/config.js).");
+    if (!window.supabase || !window.supabase.createClient) throw apiError("SDK_MISSING", "Không tải được Supabase SDK.");
+    client = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true }
+    });
+    return client;
+  }
+
+  function apiError(code, message) { var e = new Error(message); e.code = code; return e; }
+
+  // Postgres error codes -> app error codes (shown in Vietnamese by the UI)
+  function mapDbError(err) {
+    var code = err && err.code;
+    if (code === "23505") return apiError("DUPLICATE_CODE", "Mã từ vựng đã tồn tại.");
+    if (code === "42501") return apiError("FORBIDDEN", "Bạn không có quyền thực hiện thao tác này.");
+    if (code === "23514" || code === "23502" || code === "22001") return apiError("INVALID_DATA", "Dữ liệu không hợp lệ. Kiểm tra lại các trường bắt buộc và độ dài.");
+    if (err && err.code === "P0001") return apiError("LIMIT", "Mỗi từ tối đa 3 từ đồng nghĩa và 3 từ trái nghĩa/tương phản.");
+    if (err && err.code === "P0002") return apiError("NOT_FOUND", "Không tìm thấy từ vựng (có thể đã bị xóa).");
+    if (err && /code_immutable/.test(err.message || "")) return apiError("CODE_IMMUTABLE", "Không thể đổi mã từ vựng sau khi đã tạo.");
+    return apiError("UNKNOWN", (err && err.message) || "Lỗi không xác định.");
+  }
+
+  /* ---------- Mapping: database rows <-> V0.2 word shape ---------- */
+  function bySort(a, b) { return (a.sort_order || 0) - (b.sort_order || 0); }
+
+  // Input: one vocabularies row with nested children (PostgREST embedding shape).
+  function mapWord(r) {
+    var ex = (r.vocabulary_examples || []).slice().sort(bySort)[0];
+    var rel = (r.related_words || []).slice().sort(bySort);
+    function related(types) {
+      return rel.filter(function (x) { return types.indexOf(x.relation_type) !== -1; }).map(function (x) {
+        var o = { ja: x.word, kana: x.reading, romaji: x.romaji, vi: x.meaning,
+                  example: { ja: x.example_jp, vi: x.example_vi }, nuance: x.nuance };
+        if (x.relation_type !== "SYNONYM") o.kind = x.relation_type === "ANTONYM" ? "direct" : "contextual";
+        if (x.target && x.target.code) o.link = x.target.code;
+        return o;
+      });
+    }
+    return {
+      id: r.code,
+      dbId: r.id,
+      kanji: r.word,
+      kana: r.reading,
+      romaji: r.romaji,
+      pos: r.pos,
+      meaning: r.meaning,
+      usage: r.usage || "",
+      nuance: r.nuance || "",
+      category: r.category_id,
+      note: r.note,
+      jlpt: r.jlpt_level || null,
+      published: !!r.is_published,
+      patterns: (r.vocabulary_patterns || []).slice().sort(bySort).map(function (p) { return { ja: p.pattern_jp, vi: p.meaning_vi }; }),
+      example: ex ? { ja: ex.sentence_jp, vi: ex.sentence_vi } : { ja: "", vi: "" },
+      related: { syn: related(["SYNONYM"]), ant: related(["ANTONYM", "CONTRAST"]) },
+      raw: {
+        examples: (r.vocabulary_examples || []).slice().sort(bySort).map(function (x) { return { jp: x.sentence_jp, vi: x.sentence_vi }; }),
+        patterns: (r.vocabulary_patterns || []).slice().sort(bySort).map(function (x) { return { jp: x.pattern_jp, vi: x.meaning_vi }; }),
+        related: rel.map(function (x) { return { relation_type: x.relation_type, word: x.word, reading: x.reading, romaji: x.romaji,
+          meaning: x.meaning, example_jp: x.example_jp, example_vi: x.example_vi, nuance: x.nuance, target_code: x.target && x.target.code || "" }; })
+      }
+    };
+  }
+
+  var WORD_SELECT = "id,code,word,reading,romaji,pos,meaning,usage,nuance,note,category_id,is_published,jlpt_level,deleted_at," +
+    "vocabulary_examples(sentence_jp,sentence_vi,sort_order)," +
+    "vocabulary_patterns(pattern_jp,meaning_vi,sort_order)," +
+    "related_words(word,reading,romaji,meaning,relation_type,example_jp,example_vi,nuance,sort_order," +
+    "target:vocabularies!related_words_target_vocabulary_id_fkey(code))";
+
+  /* ---------- Public reads ---------- */
+  function fetchPublishedWords() {
+    return sb().from("vocabularies").select(WORD_SELECT)
+      .is("deleted_at", null).eq("is_published", true)
+      .order("code", { ascending: true })
+      .then(function (res) {
+        if (res.error) throw mapDbError(res.error);
+        return res.data.map(mapWord);
+      });
+  }
+
+  // Server-side paging (V0.3.2). Search runs on search_text (folded, see fold_vi in 0001).
+  // opts: { search, category, include (codes or null), exclude (codes or null), page, pageSize }
+  // include/exclude come from LocalStorage favourites and progress, which only the browser knows.
+  function fetchVocabularyPage(opts) {
+    // Everything runs inside a promise so a missing config becomes a rejected promise, not a render crash.
+    return Promise.resolve().then(function () { return runVocabularyPage(opts); });
+  }
+
+  function runVocabularyPage(opts) {
+    var pageSize = opts.pageSize || 20, page = opts.page || 1;
+    if (opts.include && opts.include.length === 0) return { rows: [], total: 0 };
+    var qb = sb().from("vocabularies").select(WORD_SELECT, { count: "exact" })
+      .eq("is_published", true).is("deleted_at", null);
+    var s = window.ITB_UTILS && opts.search ? window.ITB_UTILS.fold(opts.search).replace(/[%_*,()\\]/g, " ").trim() : "";
+    if (s) qb = qb.ilike("search_text", "%" + s + "%");
+    if (opts.category && opts.category !== "all") qb = qb.eq("category_id", opts.category);
+    if (opts.include) qb = qb.in("code", opts.include);
+    if (opts.exclude && opts.exclude.length) qb = qb.not("code", "in", "(" + opts.exclude.join(",") + ")");
+    var from = (page - 1) * pageSize;
+    return qb.order("code", { ascending: true }).range(from, from + pageSize - 1)
+      .then(function (res) {
+        if (res.error) throw mapDbError(res.error);
+        return { rows: res.data.map(mapWord), total: res.count || 0 };
+      });
+  }
+
+  function fetchCategories() {
+    return sb().from("categories").select("id,name,sort_order").order("sort_order", { ascending: true })
+      .then(function (res) { if (res.error) throw mapDbError(res.error); return res.data; });
+  }
+
+  /* ---------- Auth ---------- */
+  // Signup never reveals whether an email already has an account.
+  function signUp(email, password, displayName) {
+    return sb().auth.signUp({ email: email, password: password, options: { data: { display_name: displayName } } })
+      .then(function (res) {
+        if (res.error) {
+          if (res.error.status === 429) throw apiError("RATE_LIMIT", "Bạn thao tác quá nhanh. Vui lòng đợi vài phút rồi thử lại.");
+          throw apiError("AUTH", "Không thể đăng ký với thông tin này. Nếu đã có tài khoản, hãy đăng nhập hoặc dùng Quên mật khẩu.");
+        }
+        // session is null when email confirmation is required
+        return { needsConfirmation: !res.data.session };
+      });
+  }
+
+  // One generic message for every credential failure (no account enumeration).
+  function signIn(email, password) {
+    return sb().auth.signInWithPassword({ email: email, password: password })
+      .then(function (res) {
+        if (res.error) {
+          if (res.error.status === 429) throw apiError("RATE_LIMIT", "Bạn thử đăng nhập quá nhiều lần. Vui lòng đợi vài phút.");
+          throw apiError("AUTH", "Email hoặc mật khẩu không đúng.");
+        }
+        return res.data.session;
+      });
+  }
+
+  // Local sign-out always clears this device's session. A remote failure is reported, not thrown.
+  function signOut() {
+    return sb().auth.signOut({ scope: "local" }).then(function (res) {
+      if (res && res.error) console.warn("[itb] signOut:", res.error.status || "error");
+      return { remoteError: !!(res && res.error) };
+    });
+  }
+
+  function getSession() {
+    return sb().auth.getSession().then(function (res) { return res.data.session; });
+  }
+
+  function onAuthChange(cb) {
+    var sub = sb().auth.onAuthStateChange(function (event, session) { cb(session, event); });
+    return function () { sub.data.subscription.unsubscribe(); };
+  }
+
+  // Role is read from the profiles table (RLS: own row only). Never from user metadata.
+  function fetchMyRole(userId) {
+    return sb().from("profiles").select("role").eq("id", userId).maybeSingle()
+      .then(function (res) {
+        if (res.error) throw mapDbError(res.error);
+        return res.data ? res.data.role : "USER";
+      });
+  }
+
+  /* ---------- Admin ---------- */
+  function fetchAllWordsForAdmin(search, page, pageSize) {
+    var q = sb().from("vocabularies").select(WORD_SELECT, { count: "exact" }).is("deleted_at", null);
+    var s = window.ITB_UTILS && search ? window.ITB_UTILS.fold(search).replace(/[%_*,()\\]/g, " ").trim() : "";
+    if (s) q = q.ilike("search_text", "%" + s + "%");
+    var from = (page - 1) * pageSize;
+    return q.order("code", { ascending: true }).range(from, from + pageSize - 1)
+      .then(function (res) {
+        if (res.error) throw mapDbError(res.error);
+        return { rows: res.data.map(mapWord), total: res.count || 0 };
+      });
+  }
+
+  // Publish toggle goes through the RPC (V0.3.2): direct UPDATE is no longer granted.
+  function setPublished(dbId, published) {
+    return sb().rpc("admin_set_published", { p_id: dbId, p_published: published })
+      .then(function (res) { if (res.error) throw mapDbError(res.error); return true; });
+  }
+
+  // Create (dbId null) or update one word with children, atomically, through the RPC.
+  function saveWord(input, dbId) {
+    return sb().rpc("admin_save_vocabulary", { p: input, p_id: dbId || null })
+      .then(function (res) { if (res.error) throw mapDbError(res.error); return res.data; });
+  }
+
+  function softDeleteWord(dbId) {
+    return sb().rpc("admin_soft_delete_vocabulary", { p_id: dbId })
+      .then(function (res) { if (res.error) throw mapDbError(res.error); return true; });
+  }
+
+  // Redirect target must be listed under Authentication > URL Configuration in the Supabase dashboard.
+  // Returns the same result whether or not the account exists. Only rate limiting is reported.
+  function requestPasswordReset(email, redirectTo) {
+    return sb().auth.resetPasswordForEmail(email, { redirectTo: redirectTo })
+      .then(function (res) {
+        if (res.error && res.error.status === 429) throw apiError("RATE_LIMIT", "Bạn vừa gửi yêu cầu. Vui lòng đợi vài phút rồi thử lại.");
+        if (res.error) console.warn("[itb] reset request failed:", res.error.status || "error");
+        return true;
+      });
+  }
+
+  function updatePassword(newPassword) {
+    return sb().auth.updateUser({ password: newPassword })
+      .then(function (res) {
+        if (res.error) throw apiError("AUTH", "Liên kết không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu liên kết mới.");
+        return true;
+      });
+  }
+
+  window.ITB_API = {
+    isConfigured: isConfigured,
+    mapWord: mapWord,            // exported for tests
+    mapDbError: mapDbError,
+    fetchPublishedWords: fetchPublishedWords,
+    fetchVocabularyPage: fetchVocabularyPage,
+    fetchCategories: fetchCategories,
+    signUp: signUp, signIn: signIn, signOut: signOut,
+    getSession: getSession, onAuthChange: onAuthChange, fetchMyRole: fetchMyRole,
+    fetchAllWordsForAdmin: fetchAllWordsForAdmin, setPublished: setPublished,
+    saveWord: saveWord, softDeleteWord: softDeleteWord,
+    requestPasswordReset: requestPasswordReset, updatePassword: updatePassword
+  };
+})();

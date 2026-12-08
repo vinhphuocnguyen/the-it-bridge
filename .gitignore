@@ -1,0 +1,11 @@
+# Secrets and local config
+.env
+.env.*
+js/config.local.js
+
+# Backups contain profile names and draft content; keep them private
+backups/
+
+# Dependencies and OS noise
+node_modules/
+.DS_Store

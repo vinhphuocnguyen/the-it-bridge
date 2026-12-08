@@ -1,0 +1,28 @@
+{
+  "name": "it-bridge-tests",
+  "private": true,
+  "description": "Test suite for THE IT BRIDGE V0.3.3 DEV. Exact versions are pinned; commit package-lock.json.",
+  "scripts": {
+    "test:db": "node test_db.js",
+    "test:privileges": "node test_privileges.js",
+    "test:rpc": "node test_rpc.js",
+    "test:admin-write": "node test_admin_write.js",
+    "test:seed": "node test_seed_idempotent.js",
+    "test:roundtrip": "node test_roundtrip.js",
+    "test:search": "node test_search_parity.js",
+    "test:paging": "node test_api_paging.js",
+    "test:ui": "node smoke.js",
+    "test": "npm run test:db && npm run test:privileges && npm run test:rpc && npm run test:admin-write && npm run test:seed && npm run test:roundtrip && npm run test:search && npm run test:paging && npm run test:membership && npm run test:footer && npm run test:ui",
+    "test:footer": "node test_footer.js",
+    "test:membership": "node test_membership.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.2",
+    "jsdom": "24.1.3",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}
